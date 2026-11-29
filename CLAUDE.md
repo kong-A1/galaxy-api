@@ -45,7 +45,7 @@ Update `docs/PROGRESS.md` (what was done, what was decided, what is still open, 
 - DI registration goes in `Extensions/` (`AddAppServices`, `AddDatabase`). `AddOpenApi()`, `AddControllers()` (validation localization and the `400` response) and localization setup are currently still in `Program.cs`.
 - Never edit files in `Data/Migrations/` by hand. Create them with `dotnet ef migrations add`, and review the SQL before `database update`.
 - Use `RandomNumberGenerator` for security codes (OTP, tokens). Never use `Random`.
-- `dotnet build` must pass before work is considered done.
+- `dotnet build` and `dotnet test tests/galaxy-api.Tests` must pass before work is considered done. Add or update tests for every API change.
 - Create a folder only when there is code to put in it.
 
 ## Things to know about the code
@@ -57,6 +57,10 @@ Update `docs/PROGRESS.md` (what was done, what was decided, what is still open, 
   - `ExecuteUpdateAsync`, `ExecuteDeleteAsync` and raw SQL bypass the interceptor.
 - The unique index on `lower(email)` for `users` is raw SQL in the `AddUsersEmailLowerIndex` migration, so it is not part of the EF model.
 - `MapControllers()` is enabled only in Development because there is no authentication yet.
+- Tests live in `tests/galaxy-api.Tests` (xUnit). The app project excludes `tests/**` through `DefaultItemExcludes`; there is no `.sln`.
+  - API tests start the real app with `WebApplicationFactory` against PostgreSQL database `galaxy_test`, not `galaxy_dev`. The connection string is the `galaxy_dev` one from user secrets with the database renamed, or `GALAXY_TEST_CONNECTION`. Tests refuse to run if the database name does not end with `_test`.
+  - Every test starts with all tables truncated. Seed data through the helpers in `Infrastructure/ApiTestBase.cs`.
+  - API tests are in one xUnit collection, so they run one at a time.
 
 ## Security
 
@@ -68,6 +72,7 @@ Update `docs/PROGRESS.md` (what was done, what was decided, what is still open, 
 ```bash
 dotnet build
 dotnet run --launch-profile http          # http://localhost:5162/swagger
+dotnet test tests/galaxy-api.Tests              # creates and migrates galaxy_test on first run
 dotnet ef migrations list
 dotnet ef migrations has-pending-model-changes
 dotnet ef migrations script <from-migration>
