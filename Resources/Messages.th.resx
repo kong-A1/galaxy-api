@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- ชื่อเรื่อง ใช้ใส่ใน {0} -->
+  <data name="RESOURCE"><value>ข้อมูล</value></data>
+  <data name="ROLE"><value>บทบาท</value></data>
+
+  <!-- สำเร็จ -->
+  <data name="OK"><value>สำเร็จ</value></data>
+  <data name="CREATED"><value>สร้าง{0}สำเร็จ</value></data>
+  <data name="UPDATED"><value>แก้ไข{0}สำเร็จ</value></data>
+  <data name="DELETED"><value>ลบ{0}สำเร็จ</value></data>
+
+  <!-- ผิดพลาด (ชื่อเดียวกับ code) -->
+  <data name="BAD_REQUEST"><value>ข้อมูลไม่ถูกต้อง</value></data>
+  <data name="VALIDATION_FAILED"><value>กรุณาตรวจสอบข้อมูลที่กรอก</value></data>
+  <data name="UNAUTHORIZED"><value>กรุณาเข้าสู่ระบบ</value></data>
+  <data name="FORBIDDEN"><value>ไม่มีสิทธิ์ใช้งาน</value></data>
+  <data name="NOT_FOUND"><value>ไม่พบ{0}</value></data>
+  <data name="ALREADY_EXISTS"><value>{0}นี้มีอยู่แล้ว</value></data>
+  <data name="SYSTEM_PROTECTED"><value>{0}ของระบบ แก้ไขหรือลบไม่ได้</value></data>
+  <data name="SUPER_ADMIN_PROTECTED"><value>{0}ผู้ดูแลสูงสุด ปิดใช้งานหรือลบไม่ได้</value></data>
+  <data name="IN_USE"><value>ลบ{0}ไม่ได้ เพราะยังมีการใช้งานอยู่</value></data>
+  <data name="METHOD_NOT_ALLOWED"><value>ไม่รองรับการเรียกแบบนี้</value></data>
+  <data name="UNSUPPORTED_MEDIA_TYPE"><value>ไม่รองรับรูปแบบข้อมูลที่ส่งมา</value></data>
+  <data name="TOO_MANY_REQUESTS"><value>เรียกใช้บ่อยเกินไป กรุณาลองใหม่ภายหลัง</value></data>
+  <data name="INTERNAL_ERROR"><value>เกิดข้อผิดพลาดในระบบ</value></data>
+
+  <!-- รายละเอียดเพิ่มเติม (description) -->
+  <data name="DUPLICATE_VALUES"><value>ค่าที่ซ้ำ: {0}</value></data>
+
+  <!-- validation: ชื่อ field และข้อความ -->
+  <data name="FIELD_ROLES"><value>รายการบทบาท</value></data>
+  <data name="FIELD_CODE"><value>รหัส</value></data>
+  <data name="FIELD_NAME_TH"><value>ชื่อภาษาไทย</value></data>
+  <data name="FIELD_NAME_EN"><value>ชื่อภาษาอังกฤษ</value></data>
+  <data name="FIELD_IS_ACTIVE"><value>สถานะการใช้งาน</value></data>
+  <data name="FIELD_REQUIRED"><value>กรุณากรอก{0}</value></data>
+  <data name="FIELD_MAX_LENGTH"><value>{0}ต้องไม่เกิน {1} ตัวอักษร</value></data>
+  <data name="FIELD_MIN_ITEMS"><value>{0}ต้องมีอย่างน้อย {1} รายการ</value></data>
+  <data name="FIELD_MAX_ITEMS"><value>{0}ต้องไม่เกิน {1} รายการ</value></data>
+  <data name="FIELD_CODE_FORMAT"><value>{0}ใช้ได้เฉพาะ a-z, 0-9 และ _</value></data>
+  <data name="FIELD_HAS_EMPTY_ITEM"><value>{0}มีรายการที่ว่าง</value></data>
+  <data name="FIELD_INVALID_FORMAT"><value>รูปแบบข้อมูลไม่ถูกต้อง</value></data>
+  <data name="FIELD_BODY_REQUIRED"><value>กรุณาส่งข้อมูล</value></data>
+  <data name="FIELD_PAGE"><value>หน้า</value></data>
+  <data name="FIELD_PAGE_SIZE"><value>จำนวนต่อหน้า</value></data>
+  <data name="FIELD_RANGE"><value>{0}ต้องอยู่ระหว่าง {1} ถึง {2}</value></data>
+  <data name="FIELD_INVALID_VALUE"><value>{0}มีรูปแบบไม่ถูกต้อง</value></data>
+</root>

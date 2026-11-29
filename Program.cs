@@ -1,16 +1,119 @@
+using galaxy_api.ExceptionHandlers;
+using galaxy_api.OpenApi;
+using System.Diagnostics;
+using galaxy_api.Dtos.Common;
+using galaxy_api.Resources;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using Microsoft.Extensions.Localization;
 using galaxy_api.Extensions;
+using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
-builder.Services.AddControllers();
+builder.Services.AddOpenApi(o => o
+    .AddOperationTransformer<ErrorExamplesTransformer>()
+    .AddOperationTransformer((operation, context, ct) =>
+{
+    operation.Parameters ??= [];
+    operation.Parameters.Add(new OpenApiParameter
+    {
+        Name = "Accept-Language",
+        In = ParameterLocation.Header,
+        Required = false,
+        Description = "th หรือ en (ไม่ส่ง = th)",
+        Schema = new OpenApiSchema
+        {
+            Type = JsonSchemaType.String,
+            Enum = ["th", "en"],
+            Default = "th"
+        }
+    });
+    return Task.CompletedTask;
+}));
+builder.Services.AddControllers()
+    // ให้ ErrorMessage และ Display ใน DTO แปลจาก Resources/Messages.*.resx
+    .AddDataAnnotationsLocalization(o =>
+        o.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(Messages)))
+    // 400 อัตโนมัติจาก validation ใช้รูปแบบ ErrorResponse
+    .ConfigureApiBehaviorOptions(o =>
+    {
+        // ไม่ให้ [ApiController] สร้าง ProblemDetails เอง (เช่น 415) ให้ StatusCodeErrorHandler ตอบแทน
+        o.SuppressMapClientErrors = true;
+
+        o.InvalidModelStateResponseFactory = context =>
+        {
+            var text = context.HttpContext.RequestServices.GetRequiredService<IStringLocalizer<Messages>>();
+
+            // ชื่อ parameter ที่รับ body เช่น "request" (error ของมันซ้ำกับ error ของ body จึงไม่ต้องส่ง)
+            var bodyParameters = context.ActionDescriptor.Parameters
+                .Where(p => p.BindingInfo?.BindingSource == BindingSource.Body)
+                .Select(p => p.Name)
+                .ToHashSet();
+
+            var errors = context.ModelState
+                .Where(x => x.Value!.Errors.Count > 0 && !bodyParameters.Contains(x.Key))
+                .ToDictionary(
+                    // "" = ไม่ได้ส่ง body มา
+                    x => x.Key == "" ? "$" : x.Key,
+                    x => x.Value!.Errors
+                        .Select(e =>
+                            x.Key == "" ? text[MessageKeys.FieldBodyRequired].Value
+                            // JSON ผิดรูปแบบหรือชนิดข้อมูลผิด: ไม่ส่งข้อความภายในของระบบออกไป
+                            : e.Exception is not null || x.Key.StartsWith('$') ? text[MessageKeys.FieldInvalidFormat].Value
+                            : e.ErrorMessage)
+                        .Distinct()
+                        .ToArray());
+
+            return new BadRequestObjectResult(new ErrorResponse(
+                StatusCodes.Status400BadRequest,
+                ErrorCodes.ValidationFailed,
+                text[ErrorCodes.ValidationFailed],
+                null,
+                errors,
+                Activity.Current?.Id ?? context.HttpContext.TraceIdentifier));
+        };
+    });
+builder.Services.AddLocalization();
+
+// ข้อความตอนแปลงค่าไม่ได้ เช่น ?page=abc ให้แปลจาก Resources/Messages.*.resx
+builder.Services.AddOptions<MvcOptions>().Configure<IStringLocalizerFactory>((o, factory) =>
+{
+    var text = factory.Create(typeof(Messages));
+    var m = o.ModelBindingMessageProvider;
+    m.SetAttemptedValueIsInvalidAccessor((_, field) => text[MessageKeys.FieldInvalidValue, field]);
+    m.SetUnknownValueIsInvalidAccessor(field => text[MessageKeys.FieldInvalidValue, field]);
+    m.SetValueMustBeANumberAccessor(field => text[MessageKeys.FieldInvalidValue, field]);
+    m.SetNonPropertyAttemptedValueIsInvalidAccessor(_ => text[MessageKeys.FieldInvalidFormat]);
+    m.SetNonPropertyUnknownValueIsInvalidAccessor(() => text[MessageKeys.FieldInvalidFormat]);
+    m.SetNonPropertyValueMustBeANumberAccessor(() => text[MessageKeys.FieldInvalidFormat]);
+    m.SetValueIsInvalidAccessor(_ => text[MessageKeys.FieldInvalidFormat]);
+    m.SetMissingBindRequiredValueAccessor(field => text[MessageKeys.FieldRequired, field]);
+    m.SetMissingKeyOrValueAccessor(() => text[MessageKeys.FieldInvalidFormat]);
+    m.SetMissingRequestBodyRequiredValueAccessor(() => text[MessageKeys.FieldBodyRequired]);
+    m.SetValueMustNotBeNullAccessor(field => text[MessageKeys.FieldRequired, field]);
+});
+
+// 500 กลาง
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddAppServices();
 builder.Services.AddDatabase(builder.Configuration);
 
 var app = builder.Build();
+
+// เลือกภาษาจาก header Accept-Language: รองรับ th, en ถ้าไม่ส่งหรือไม่รองรับ ใช้ th
+string[] languages = ["th", "en"];
+app.UseRequestLocalization(o => o
+    .SetDefaultCulture("th")
+    .AddSupportedCultures(languages)
+    .AddSupportedUICultures(languages));
+
+// ต้องอยู่หลัง UseRequestLocalization เพื่อให้ข้อความ error แปลตามภาษาที่ขอ
+app.UseExceptionHandler(_ => { });                           // 500: ใช้ GlobalExceptionHandler
+app.UseStatusCodePages(StatusCodeErrorHandler.WriteAsync);   // 404/405/415 ที่ไม่มี body
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
