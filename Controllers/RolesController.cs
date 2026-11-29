@@ -21,7 +21,23 @@ public class RolesController(IRoleService roleService) : ApiController
         return SuccessPaged(page);
     }
 
+    // สร้างทีละรายการ
     [HttpPost]
+    [ApiErrors(Resource, ErrorCodes.AlreadyExists)]
+    public async Task<ActionResult<ApiResponse<RoleResponse>>> CreateRole(CreateRoleItem request, CancellationToken ct)
+    {
+        var result = await roleService.CreateRoleAsync(request, ct);
+
+        if (result.Created.Count == 0)
+        {
+            return FailAlreadyExists(Resource, result.DuplicateCodes);
+        }
+
+        return SuccessCreated(result.Created[0], MessageKeys.Created, Resource);
+    }
+
+    // สร้างหลายรายการพร้อมกัน (สำเร็จทั้งหมด หรือไม่บันทึกเลย)
+    [HttpPost("batch")]
     [ApiErrors(Resource, ErrorCodes.AlreadyExists)]
     public async Task<ActionResult<ApiResponse<List<RoleResponse>>>> CreateRoles(CreateRolesRequest request, CancellationToken ct)
     {
