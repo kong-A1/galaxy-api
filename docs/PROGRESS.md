@@ -6,10 +6,10 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Current status
 
-- PRs #1–#13 are merged.
-- Branch `feat/search-roles` adds search and an active filter to `GET /roles`. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- PRs #1–#14 are merged.
+- Branch `feat/test-setup` adds the test project and the first tests. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
 - An earlier attempt with `Result<T>` was dropped at the user's request because it was hard to follow. It is kept only on the local machine (branch `backup/error-handling-refactor` and a git stash) and is not used.
-- **Next task:** set up the test layout and start writing tests (remaining work, item 1).
+- **Next task:** seed data (remaining work, item 2).
 
 ## Decisions (current)
 
@@ -19,7 +19,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
   - When JWT is added, each customer needs its own signing key, and `issuer` and `audience` must be validated.
   - The Control DB idea and using `tenant_id` in the JWT to choose a database are **cancelled**.
 - Structure is Controller + Service + DTO, following the conventions in `CLAUDE.md`.
-- The `src/` and `tests/` layout is **postponed until testing starts**. It must be set up before creating a test project, because the `.csproj` is at the repo root.
+- **Test layout** (decided 2026-11-29, built): the app stays at the repo root and tests are in `tests/galaxy-api.Tests`; the app project excludes `tests/**`. The earlier plan to move the app into `src/` was dropped by the user. Tests use a local PostgreSQL database `galaxy_test` (Docker/Testcontainers not used).
 - **Route style (all topics):** URLs use nouns and the HTTP method states the action: `GET /roles`, `POST /roles`, `GET`/`PUT`/`DELETE /roles/{id}`. No `list` or `create` words in URLs. `POST /roles` creates **one** item; creating several at once uses `POST /roles/batch` with `{ "roles": [...] }` (changed 2026-11-29 at the user's request; batch used to be `POST /roles`).
 - Single items are looked up by `id` (`/roles/{id}`), not by `code`. The user considered `code` and chose `id` because the URL stays stable and codes can be reused after a soft delete. Neither replaces permission checks.
 - **Names in two languages:** `roles` and `permissions` have `name_th` (required) and `name_en` (optional). The role API fields are `nameTh` and `nameEn`; a blank `nameEn` is saved as `null`. There is no permission API yet.
@@ -87,11 +87,12 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Not verified against a real database: other validation cases (they were tested only with a simulated database), list ordering with more varied data, and hiding soft-deleted roles through the HTTP endpoint.
 - Before the squash, the comment migration SQL was checked: only `COMMENT ON` statements plus migration history, covering every column. The comments were not viewed in a database client afterwards.
 - Not tested: deleting a user that has related data against a real database, and `*_by` values with a real user.
-- There are no automated tests yet.
+- **Automated tests** (`dotnet test tests/galaxy-api.Tests`, 52 tests, all passing on 2026-11-29, also when run twice in a row): every `ErrorCodes`/`MessageKeys` name has a Thai and English translation and no translation is unused; Role API over HTTP against `galaxy_test`: list, paging, search and filter (including `_` and `%` literal), invalid query, create (trim, blank `nameEn`, ignored `isSuperAdmin`/`isSystem`, duplicate, reuse of a soft-deleted code, validation, English messages), batch (all created, all or nothing, validation), get by id, update (including `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, renaming a super admin role), delete (soft delete checked in the database, `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, `IN_USE`, user already soft deleted), unknown URL, `405`, `415`. `galaxy_dev` was not changed by the tests. The safety check refusing a database not ending in `_test` was confirmed.
+- Not covered by tests: `500` (checked manually earlier), Swagger output.
 
 ## Remaining work (proposed order)
 
-1. Set up the test layout and start writing tests (use real PostgreSQL, not the EF in-memory provider). Include a test that every name in `ErrorCodes` and `MessageKeys` exists in both `.resx` files.
+1. ~~Set up the test layout and start writing tests~~ (done on `feat/test-setup`).
 2. Seed data: system user, permissions, roles
 3. Authentication (JWT access token + refresh token stored as a hash) and permission checks, then remove the Development-only condition around `MapControllers()`. Add `Fail*` methods for specific `401` causes (for example an expired token).
 4. Per-customer deployment steps (config, migrations, CI/CD)
@@ -113,7 +114,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - `audit_logs.platform_actor_id` and `actor_type = 'platform'` were meant for the cancelled central database and need review.
 - No job cleans up expired tokens yet.
 - The design spreadsheet `Galaxy_Database_Schema_Template_v2.xlsx` is at the repo root on the local machine and is **not committed**. Its Control DB sheets are outdated. The file without `_v2` is an old version. Its `roles` and `permissions` sheets were updated with `name_th` and `name_en` on 2026-11-29.
-- VS Code go-to-definition is broken (2026-11-26): C# Dev Kit 3.40.215 failed to open the multi-folder workspace (`SolutionData service` error). Version 11.11.115 was installed, but the result after restarting VS Code has not been confirmed. The user parked this. Do not add a `.sln` next to `galaxy-api.csproj` without agreement.
+- VS Code go-to-definition is broken (2026-11-26): C# Dev Kit 3.40.215 failed to open the multi-folder workspace (`SolutionData service` error). Version 11.11.115 was installed, but the result after restarting VS Code has not been confirmed. The user parked this. Do not add a `.sln` next to `galaxy-api.csproj` without agreement. VS Code may not show the test project until it is opened or a solution exists; `dotnet test` works without it.
 
 ## Setting up a new machine
 

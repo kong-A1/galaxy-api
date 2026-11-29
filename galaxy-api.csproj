@@ -6,6 +6,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>galaxy_api</RootNamespace>
     <UserSecretsId>419b267d-14c9-4a81-9117-de025999c448</UserSecretsId>
+    <!-- โปรเจกต์ test อยู่ในโฟลเดอร์ tests/ ไม่ต้อง build รวมกับแอป -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
