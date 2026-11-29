@@ -1,3 +1,4 @@
+using galaxy_api.Data.Seed;
 using galaxy_api.ExceptionHandlers;
 using galaxy_api.OpenApi;
 using System.Diagnostics;
@@ -103,6 +104,14 @@ builder.Services.AddAppServices();
 builder.Services.AddDatabase(builder.Configuration);
 
 var app = builder.Build();
+
+// dotnet run -- seed : ใส่ข้อมูลตั้งต้นแล้วจบ ไม่เปิด API
+if (args.Contains("seed"))
+{
+    using var scope = app.Services.CreateScope();
+    await scope.ServiceProvider.GetRequiredService<DatabaseSeeder>().SeedAsync();
+    return;
+}
 
 // เลือกภาษาจาก header Accept-Language: รองรับ th, en ถ้าไม่ส่งหรือไม่รองรับ ใช้ th
 string[] languages = ["th", "en"];

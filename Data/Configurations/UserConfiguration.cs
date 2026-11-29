@@ -20,7 +20,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(x => x.Name).HasMaxLength(100);
         builder.Property(x => x.Email).HasMaxLength(255);
 
-        builder.Property(x => x.IsActive).HasDefaultValue(true);
+        // HasSentinel(true): ให้ EF ส่ง false ไปจริงตอนเพิ่มแถว
+        // ถ้าไม่ตั้ง EF จะถือ false เป็น "ไม่ได้ใส่ค่า" แล้วฐานใช้ค่าเริ่มต้น true แทน
+        builder.Property(x => x.IsActive).HasDefaultValue(true).HasSentinel(true);
         builder.Property(x => x.FailedLoginCount).HasDefaultValue(0);
         builder.Property(x => x.MustChangePassword).HasDefaultValue(false);
 

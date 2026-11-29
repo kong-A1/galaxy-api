@@ -1,3 +1,4 @@
+using galaxy_api.Data.Seed;
 using galaxy_api.Data;
 using galaxy_api.Data.Interceptors;
 using galaxy_api.Interfaces;
@@ -20,6 +21,7 @@ public static class ServiceCollectionExtensions
         this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<AuditInterceptor>();
+        services.AddScoped<DatabaseSeeder>();
 
         services.AddDbContext<AppDbContext>((sp, o) =>
             o.UseNpgsql(configuration.GetConnectionString("Default"))

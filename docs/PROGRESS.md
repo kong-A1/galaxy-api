@@ -6,10 +6,10 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Current status
 
-- PRs #1–#14 are merged.
-- Branch `feat/test-setup` adds the test project and the first tests. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- PRs #1–#15 are merged.
+- Branch `feat/seed-data` adds the seed command. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
 - An earlier attempt with `Result<T>` was dropped at the user's request because it was hard to follow. It is kept only on the local machine (branch `backup/error-handling-refactor` and a git stash) and is not used.
-- **Next task:** seed data (remaining work, item 2).
+- **Next task:** authentication (remaining work, item 3).
 
 ## Decisions (current)
 
@@ -47,7 +47,11 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - All columns have database comments through `HasComment()`. Making this a rule for new columns was proposed but not confirmed.
 - A user can have several roles, and permissions are combined (union). `is_super_admin` skips permission checks, and at least one active super admin must always exist. Roles with `is_system` cannot be edited or deleted from the UI.
 - Menus: a menu is visible if the user has at least one of its linked permissions. A menu with no linked permission is visible to super admins only. Maximum depth is 2.
-- A system user (fixed UUID) represents actions done by the system (not seeded yet).
+- **Seed data** (decided 2026-11-29, built): `dotnet run -- seed` (or `dotnet galaxy-api.dll seed` after deploy) runs after `dotnet ef database update` and adds only missing rows; ids come from the database. The user chose this over `HasData` because they wanted generated ids.
+  - System user: email `system@galaxy.local`, name `System`, `is_active = false`, `password_hash = "!"` (never a valid hash). It has **no fixed UUID**; code that needs it must look it up by email. (An earlier note said it would have a fixed UUID; that is replaced.)
+  - Role `superadmin`: `is_super_admin` and `is_system` true, created by the system user. If a role with that code already exists it is left as is.
+  - Permissions `role:read`, `role:create`, `role:update`, `role:delete` (module `role`). Only the Role API exists so far.
+  - No login user is seeded yet; that waits for authentication and the password hashing choice.
 - `users` are soft deleted, and anonymized when personal data must be removed.
 
 ## Done
@@ -87,13 +91,14 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Not verified against a real database: other validation cases (they were tested only with a simulated database), list ordering with more varied data, and hiding soft-deleted roles through the HTTP endpoint.
 - Before the squash, the comment migration SQL was checked: only `COMMENT ON` statements plus migration history, covering every column. The comments were not viewed in a database client afterwards.
 - Not tested: deleting a user that has related data against a real database, and `*_by` values with a real user.
-- **Automated tests** (`dotnet test tests/galaxy-api.Tests`, 52 tests, all passing on 2026-11-29, also when run twice in a row): every `ErrorCodes`/`MessageKeys` name has a Thai and English translation and no translation is unused; Role API over HTTP against `galaxy_test`: list, paging, search and filter (including `_` and `%` literal), invalid query, create (trim, blank `nameEn`, ignored `isSuperAdmin`/`isSystem`, duplicate, reuse of a soft-deleted code, validation, English messages), batch (all created, all or nothing, validation), get by id, update (including `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, renaming a super admin role), delete (soft delete checked in the database, `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, `IN_USE`, user already soft deleted), unknown URL, `405`, `415`. `galaxy_dev` was not changed by the tests. The safety check refusing a database not ending in `_test` was confirmed.
+- **Automated tests** (`dotnet test tests/galaxy-api.Tests`, 56 tests including 4 for the seed command, all passing on 2026-11-29, also when run twice in a row): every `ErrorCodes`/`MessageKeys` name has a Thai and English translation and no translation is unused; Role API over HTTP against `galaxy_test`: list, paging, search and filter (including `_` and `%` literal), invalid query, create (trim, blank `nameEn`, ignored `isSuperAdmin`/`isSystem`, duplicate, reuse of a soft-deleted code, validation, English messages), batch (all created, all or nothing, validation), get by id, update (including `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, renaming a super admin role), delete (soft delete checked in the database, `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, `IN_USE`, user already soft deleted), unknown URL, `405`, `415`. `galaxy_dev` was not changed by the tests. The safety check refusing a database not ending in `_test` was confirmed.
+- Seed on `galaxy_dev` (2026-11-29): the first run created the system user and the 4 permissions and kept the existing `superadmin` role; the second run created nothing. The existing `superadmin` role was created by hand earlier, so its `created_by` is empty.
 - Not covered by tests: `500` (checked manually earlier), Swagger output.
 
 ## Remaining work (proposed order)
 
 1. ~~Set up the test layout and start writing tests~~ (done on `feat/test-setup`).
-2. Seed data: system user, permissions, roles
+2. ~~Seed data~~ (done on `feat/seed-data`).
 3. Authentication (JWT access token + refresh token stored as a hash) and permission checks, then remove the Development-only condition around `MapControllers()`. Add `Fail*` methods for specific `401` causes (for example an expired token).
 4. Per-customer deployment steps (config, migrations, CI/CD)
 5. Later: other CRUD, background jobs, integrations, point and tier engine, data migration and cutover
@@ -107,6 +112,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Swagger shows `200` for `POST /roles` although it returns `201`. Swagger `400` examples show only the first field rule and do not go inside lists.
 - `[ApiErrors]` on each endpoint must be kept in sync with the errors the code returns.
 - The create response has no `Location` header any more.
+- `is_active` on `users`, `roles` and `permissions` now uses `HasSentinel(true)`, which fixes a hidden bug: inserting a row with `is_active = false` used to store `true`. Other boolean columns with a `false` default are not affected.
 - `galaxy-api.http` still calls the removed `/weatherforecast` endpoint.
 - Should `master_menus.route` be unique?
 - Index on `users.is_active`
@@ -122,3 +128,4 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 2. Install `dotnet-ef`.
 3. `dotnet user-secrets set "ConnectionStrings:Default" "<connection string>"`
 4. `dotnet ef database update`
+5. `dotnet run --launch-profile http -- seed`

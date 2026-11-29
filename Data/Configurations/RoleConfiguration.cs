@@ -19,7 +19,9 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
         builder.Property(x => x.NameTh).HasMaxLength(50);
         builder.Property(x => x.NameEn).HasMaxLength(50);
 
-        builder.Property(x => x.IsActive).HasDefaultValue(true);
+        // HasSentinel(true): ให้ EF ส่ง false ไปจริงตอนเพิ่มแถว
+        // ถ้าไม่ตั้ง EF จะถือ false เป็น "ไม่ได้ใส่ค่า" แล้วฐานใช้ค่าเริ่มต้น true แทน
+        builder.Property(x => x.IsActive).HasDefaultValue(true).HasSentinel(true);
         builder.Property(x => x.IsSuperAdmin).HasDefaultValue(false);
         builder.Property(x => x.IsSystem).HasDefaultValue(false);
 
