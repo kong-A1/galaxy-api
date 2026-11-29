@@ -66,10 +66,10 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     }
 
     [Theory]
-    [InlineData("page=0", "Page")]
-    [InlineData("pageSize=101", "PageSize")]
-    [InlineData("page=abc", "Page")]
-    [InlineData("isActive=abc", "IsActive")]
+    [InlineData("page=0", "page")]
+    [InlineData("pageSize=101", "pageSize")]
+    [InlineData("page=abc", "page")]
+    [InlineData("isActive=abc", "isActive")]
     public async Task List_InvalidQuery_Returns400(string query, string field)
     {
         var response = await Client.GetAsync($"/roles?{query}");
@@ -84,7 +84,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
         var response = await Client.GetAsync($"/roles?q={new string('a', 51)}");
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
-        Assert.Equal("คำค้นหาต้องไม่เกิน 50 ตัวอักษร", body.GetProperty("errors").GetProperty("Q")[0].GetString());
+        Assert.Equal("คำค้นหาต้องไม่เกิน 50 ตัวอักษร", body.GetProperty("errors").GetProperty("q")[0].GetString());
     }
 
     // ===== POST /roles =====
@@ -144,9 +144,9 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     }
 
     [Theory]
-    [InlineData("""{"code":"Bad-Code","nameTh":"x"}""", "Code", "รหัสใช้ได้เฉพาะ a-z, 0-9 และ _")]
-    [InlineData("""{"code":"ok"}""", "NameTh", "กรุณากรอกชื่อภาษาไทย")]
-    [InlineData("""{"code":"aaaaaaaaaaaaaaaaaaaaa","nameTh":"x"}""", "Code", "รหัสต้องไม่เกิน 20 ตัวอักษร")]
+    [InlineData("""{"code":"Bad-Code","nameTh":"x"}""", "code", "รหัสใช้ได้เฉพาะ a-z, 0-9 และ _")]
+    [InlineData("""{"code":"ok"}""", "nameTh", "กรุณากรอกชื่อภาษาไทย")]
+    [InlineData("""{"code":"aaaaaaaaaaaaaaaaaaaaa","nameTh":"x"}""", "code", "รหัสต้องไม่เกิน 20 ตัวอักษร")]
     [InlineData("""{bad""", "$", "รูปแบบข้อมูลไม่ถูกต้อง")]
     public async Task Create_InvalidBody_Returns400(string json, string field, string message)
     {
@@ -164,7 +164,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
 
         var body = await AssertErrorAsync(await Client.SendAsync(request), HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Equal("Please check the submitted data", body.GetProperty("message").GetString());
-        Assert.Contains("Thai name is required", Messages(body, "NameTh"));
+        Assert.Contains("Thai name is required", Messages(body, "nameTh"));
     }
 
     // ===== POST /roles/batch =====
@@ -205,7 +205,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
         var response = await Client.PostAsync("/roles/batch", Json(json));
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
-        Assert.Contains(message, Messages(body, "Roles"));
+        Assert.Contains(message, Messages(body, "roles"));
     }
 
     // ===== GET /roles/{id} =====
@@ -269,7 +269,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
         var response = await Client.PutAsJsonAsync($"/roles/{role.Id}", new { nameTh = "ฝ่ายขาย" });
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
-        Assert.Contains("กรุณากรอกสถานะการใช้งาน", Messages(body, "IsActive"));
+        Assert.Contains("กรุณากรอกสถานะการใช้งาน", Messages(body, "isActive"));
     }
 
     [Fact]

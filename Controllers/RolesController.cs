@@ -53,7 +53,7 @@ public class RolesController(IRoleService roleService) : ApiController
 
     [HttpGet("{id:guid}")]
     [ApiErrors(Resource, ErrorCodes.NotFound)]
-    public async Task<ActionResult<ApiResponse<RoleResponse>>> GetRoleById(Guid id, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<RoleDetailResponse>>> GetRoleById(Guid id, CancellationToken ct)
     {
         var role = await roleService.GetRoleByIdAsync(id, ct);
 
@@ -94,6 +94,25 @@ public class RolesController(IRoleService roleService) : ApiController
             DeleteRoleStatus.SystemRole => FailSystemProtected(Resource),
             DeleteRoleStatus.SuperAdminRole => FailSuperAdminProtected(Resource),
             DeleteRoleStatus.HasUsers => FailInUse(Resource),
+            _ => throw new ArgumentOutOfRangeException()
+        };
+    }
+
+    // กำหนด permission ให้ role แทนที่ทั้งชุด
+    [HttpPut("{id:guid}/permissions")]
+    [ApiErrors(Resource, ErrorCodes.NotFound, ErrorCodes.SystemProtected)]
+    public async Task<ActionResult<ApiResponse<RoleDetailResponse>>> SetPermissions(
+        Guid id, RolePermissionsRequest request, CancellationToken ct)
+    {
+        var result = await roleService.SetPermissionsAsync(id, request, ct);
+
+        return result.Status switch
+        {
+            SetRolePermissionsStatus.Updated => Success(result.Role, MessageKeys.Updated, Resource),
+            SetRolePermissionsStatus.NotFound => FailNotFound(Resource),
+            SetRolePermissionsStatus.SystemRole => FailSystemProtected(Resource),
+            SetRolePermissionsStatus.PermissionsNotFound => FailNotFoundValues(
+                nameof(request.PermissionIds), MessageKeys.Permission, result.MissingPermissionIds!.Cast<object>()),
             _ => throw new ArgumentOutOfRangeException()
         };
     }

@@ -31,3 +31,16 @@ public enum DeleteRoleStatus
 public record DeleteRoleResult(
     DeleteRoleStatus Status,
     RoleResponse? Role = null);
+
+public enum SetRolePermissionsStatus
+{
+    Updated,
+    NotFound,
+    SystemRole,
+    PermissionsNotFound
+}
+
+public record SetRolePermissionsResult(
+    SetRolePermissionsStatus Status,
+    RoleDetailResponse? Role = null,
+    List<Guid>? MissingPermissionIds = null);

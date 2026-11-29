@@ -6,10 +6,10 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Current status
 
-- PRs #1–#16 are merged.
-- Branch `feat/users-api` adds the User API and makes both `DELETE` endpoints return the deleted item. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- PRs #1–#17 are merged.
+- Branch `feat/permissions-api` adds the Permission API, role permission assignment, and camelCase names for query parameters and `errors`. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
 - An earlier attempt with `Result<T>` was dropped at the user's request because it was hard to follow. It is kept only on the local machine (branch `backup/error-handling-refactor` and a git stash) and is not used.
-- **Next task:** authentication (remaining work, item 3).
+- **Next task:** the Master menu API (decided below) on a new branch, then authentication.
 
 ## Decisions (current)
 
@@ -26,7 +26,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
   - On 2026-11-29 all earlier migrations were **squashed** so that database column order matches the design spreadsheet (a column added later always goes to the end of a PostgreSQL table). This was acceptable only because there is no production database. The migrations are now `Initial` and `AddUsersEmailLowerIndex`.
   - `AddUsersEmailLowerIndex` holds hand-written SQL for the unique `lower(email)` index, which EF cannot generate. The user approved this exception to the "never edit migrations by hand" rule. **Keep this SQL if migrations are ever regenerated.**
   - Do not squash again once any real database exists. Another machine with the old history must drop and recreate its database.
-  - `master_menus` already has both columns, with `name_en` currently required. Whether it should become optional has not been decided.
+  - `master_menus` already has both columns, with `name_en` currently required. It will become optional with the Master menu API (decided 2026-11-29).
 - **Listing roles:** `GET /roles?q=...&isActive=...&page=...&pageSize=...`. `q` (trimmed, at most 50 characters) matches any part of `code`, `nameTh` or `nameEn`, ignoring letter case (PostgreSQL `ILIKE`); `%` and `_` are searched literally. `isActive` filters by status; leaving it out returns all. `meta.total` counts only matching roles. Results are ordered by `code`. A contains search cannot use an index; fine for `roles`.
 - Batch creation (`POST /roles/batch`) is all or nothing. Single creation uses the same rules and the same service code: 1–50 roles per request, no repeated codes within a request, and a code that already exists returns `409` listing the duplicates.
 - The create request accepts only `code`, `nameTh` and `nameEn`. `isActive` and `isSuperAdmin` were removed for now ("option A"). Do not let callers set `is_super_admin` or `is_system`.
@@ -53,10 +53,14 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
   - Emails are trimmed and unique ignoring letter case among users that are not deleted (`ux_users_email_lower`); a duplicate returns `409 ALREADY_EXISTS`. Unknown or deleted role ids return `400 VALIDATION_FAILED` with `errors.RoleIds` ("ไม่พบบทบาท: id").
   - The system user is invisible to the API: not listed and `404` on get, update and delete. Its email cannot be reused.
   - **At least one active super admin user must remain:** disabling, deleting or removing the super admin role from the last one returns `409 LAST_SUPER_ADMIN`. An active super admin user is a user that is active, not deleted, not the system user, and holds an active super admin role that is not deleted. Two requests at the same moment are not guarded against.
+- **Names are camelCase everywhere** (decided 2026-11-29 at the user's request, for every endpoint with `q`): Swagger shows query parameters as `q`, `isActive`, `module`, `page`, `pageSize` (other casing is still accepted), and `errors` keys are `nameTh`, `roles[0].code`, `roleIds` and so on instead of the C# names. Type errors in a JSON body still use JSON paths such as `$.isActive`.
+- **Permission API** (decided 2026-11-29, built): permissions are added or removed **only through seed data**, because their codes are checked in code. `GET /permissions?q=&module=&isActive=&page=&pageSize=` (q on code and names, `module` exact, ordered by module then code), `GET /permissions/{id}`, `PUT /permissions/{id}` (only `nameTh`, `nameEn`, `description`, `isActive`). There is no `POST` or `DELETE` (`405`).
+  - `PUT /roles/{id}/permissions` with `{ "permissionIds": [...] }` replaces the role's permissions (repeated ids are ignored; unknown ids return `400` with `errors.PermissionIds`; a system role returns `409 SYSTEM_PROTECTED`). `GET /roles/{id}` now also returns `permissions`; the list endpoint does not.
+- **Master menu API** (decided 2026-11-29, not built yet): `GET /menus` as a tree, `GET /menus/{id}`, `POST /menus`, `PUT /menus/{id}` (replaces everything, including `permissionIds`), `DELETE /menus/{id}` (soft delete, returns the deleted menu). `code` unique with the same format as role codes; at most two levels (the parent must be a top-level menu and a menu with children cannot become a child) with errors on `ParentId`; a menu with children cannot be deleted (`409 IN_USE`); unknown `permissionIds` return `400`. `name_en` becomes optional and `route` unique among menus that are not deleted (both need a migration); `master_menus.is_active` also gets `HasSentinel(true)`. A "my menus" endpoint waits for authentication.
 - **Seed data** (decided 2026-11-29, built): `dotnet run -- seed` (or `dotnet galaxy-api.dll seed` after deploy) runs after `dotnet ef database update` and adds only missing rows; ids come from the database. The user chose this over `HasData` because they wanted generated ids.
   - System user: email `system@galaxy.local`, name `System`, `is_active = false`, `password_hash = "!"` (never a valid hash). It has **no fixed UUID**; code that needs it must look it up by email. (An earlier note said it would have a fixed UUID; that is replaced.)
   - Role `superadmin`: `is_super_admin` and `is_system` true, created by the system user. If a role with that code already exists it is left as is.
-  - Permissions `role:read`, `role:create`, `role:update`, `role:delete` (module `role`). Only the Role API exists so far.
+  - Permissions: `role:read/create/update/delete`, `user:read/create/update/delete`, `permission:read/update` (10). Add new ones in `SeedData.Permissions` whenever an API is added.
   - No login user is seeded yet; that waits for authentication and the password hashing choice.
 - `users` are soft deleted, and anonymized when personal data must be removed.
 
@@ -100,6 +104,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - **Automated tests** (`dotnet test tests/galaxy-api.Tests`, 56 tests including 4 for the seed command, all passing on 2026-11-29, also when run twice in a row): every `ErrorCodes`/`MessageKeys` name has a Thai and English translation and no translation is unused; Role API over HTTP against `galaxy_test`: list, paging, search and filter (including `_` and `%` literal), invalid query, create (trim, blank `nameEn`, ignored `isSuperAdmin`/`isSystem`, duplicate, reuse of a soft-deleted code, validation, English messages), batch (all created, all or nothing, validation), get by id, update (including `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, renaming a super admin role), delete (soft delete checked in the database, `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, `IN_USE`, user already soft deleted), unknown URL, `405`, `415`. `galaxy_dev` was not changed by the tests. The safety check refusing a database not ending in `_test` was confirmed.
 - Seed on `galaxy_dev` (2026-11-29): the first run created the system user and the 4 permissions and kept the existing `superadmin` role; the second run created nothing. The existing `superadmin` role was created by hand earlier, so its `created_by` is empty.
 - `feat/users-api` (2026-11-29): `dotnet test` 82 tests pass, including 26 User API tests (create, hashing verified with the hasher, email case and reuse after delete, system user email, unknown and deleted roles, validation, list hiding the system user with search, filter and paging, deleted roles hidden, update with role replacement, own email, another user's email, system user `404`, missing `isActive`, the three `LAST_SUPER_ADMIN` cases and the allowed case, soft delete, and a deleted user no longer blocking role delete). On `galaxy_dev` only read-only calls were made.
+- `feat/permissions-api` (2026-11-29): `dotnet test` 97 tests pass (tests updated to camelCase `errors` keys; they caught that the batch `Validate()` still used `Roles`, now fixed), including 15 for permissions (list order, search, module filter, get, update, 404, validation, `405` for create/delete, replacing role permissions, unknown permission leaves data unchanged, system role, unknown role). Seed on `galaxy_dev` added the 6 new permissions; other calls were read-only.
 - Not covered by tests: `500` (checked manually earlier), Swagger output.
 
 ## Remaining work (proposed order)
@@ -122,7 +127,6 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - `is_active` on `users`, `roles` and `permissions` now uses `HasSentinel(true)`, which fixes a hidden bug: inserting a row with `is_active = false` used to store `true`. Other boolean columns with a `false` default are not affected.
 - No endpoint to change or reset a password yet; it comes with authentication.
 - `galaxy-api.http` still calls the removed `/weatherforecast` endpoint.
-- Should `master_menus.route` be unique?
 - Index on `users.is_active`
 - Delete rules and `audit_logs` writing are not fully implemented in code, and database permissions do not yet make `audit_logs` append-only.
 - `audit_logs.platform_actor_id` and `actor_type = 'platform'` were meant for the cancelled central database and need review.

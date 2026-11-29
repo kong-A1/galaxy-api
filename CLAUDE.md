@@ -36,6 +36,7 @@ Update `docs/PROGRESS.md` (what was done, what was decided, what is still open, 
 - Entities go in `Entities/`. Do not suffix names with "Entity". Do not create a `Models/` folder.
 - Never return entities from the API. Use DTOs in `Dtos/Requests`, `Dtos/Responses` or `Dtos/Common`.
 - Validate with DataAnnotations on request DTOs. **Every attribute needs `ErrorMessage = MessageKeys.X` and every property `[Display(Name = MessageKeys.X)]`**, otherwise the message is .NET's English text.
+- Query parameter names and `errors` keys are camelCase like JSON (`q`, `isActive`, `roles[0].nameTh`), set centrally by `Extensions/CamelCaseBindingMetadataProvider.cs` for classes in `galaxy_api.Dtos`. In `Validate()` of `IValidatableObject`, give member names in camelCase too (`JsonNamingPolicy.CamelCase.ConvertName(nameof(X))`).
 - Controllers inherit `ApiController` (`Controllers/ApiController.cs`, our base class, not the `[ApiController]` attribute). Respond only through its methods: `Success`, `SuccessCreated`, `SuccessPaged`, and one `Fail*` method per error code (for example `FailNotFound(Resource)`). Add a new `Fail*` method when a new code is needed.
 - Response shape: success `{ status, message, description?, data, meta? }`; errors `{ status, code, message, description?, errors?, traceId }`. Do not return `ProblemDetails`.
 - Error codes are shared by all topics and live in `Dtos/Common/ErrorCodes.cs`. Other message names live in `Resources/MessageKeys.cs`. Never write these names as string literals.

@@ -88,13 +88,41 @@ public class RoleService(AppDbContext db) : IRoleService
         return new CreateRolesResult(created, []);
     }
 
-    public async Task<RoleResponse?> GetRoleByIdAsync(Guid id, CancellationToken ct)
+    public async Task<RoleDetailResponse?> GetRoleByIdAsync(Guid id, CancellationToken ct)
     {
-        return await db.Roles
-            .AsNoTracking()
-            .Where(x => x.Id == id)
-            .Select(x => ToResponse(x))
-            .SingleOrDefaultAsync(ct);
+        var role = await db.Roles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
+        return role is null ? null : await ToDetailAsync(role, ct);
+    }
+
+    // แทนที่ permission ของ role ทั้งชุด
+    public async Task<SetRolePermissionsResult> SetPermissionsAsync(
+        Guid id, RolePermissionsRequest request, CancellationToken ct)
+    {
+        var role = await FindRoleAsync(id, ct);
+        if (role is null) return new SetRolePermissionsResult(SetRolePermissionsStatus.NotFound);
+        if (role.IsSystem) return new SetRolePermissionsResult(SetRolePermissionsStatus.SystemRole);
+
+        var permissionIds = request.PermissionIds.Distinct().ToList();
+
+        var found = await db.Permissions
+            .Where(p => permissionIds.Contains(p.Id))
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+        var missing = permissionIds.Except(found).ToList();
+        if (missing.Count > 0)
+        {
+            return new SetRolePermissionsResult(SetRolePermissionsStatus.PermissionsNotFound, MissingPermissionIds: missing);
+        }
+
+        var current = await db.PermissionRoles.Where(pr => pr.RoleId == id).ToListAsync(ct);
+        db.PermissionRoles.RemoveRange(current.Where(pr => !permissionIds.Contains(pr.PermissionId)));
+        db.PermissionRoles.AddRange(permissionIds
+            .Where(pid => current.All(pr => pr.PermissionId != pid))
+            .Select(pid => new PermissionRole { RoleId = id, PermissionId = pid }));
+
+        await db.SaveChangesAsync(ct);
+
+        return new SetRolePermissionsResult(SetRolePermissionsStatus.Updated, await ToDetailAsync(role, ct));
     }
 
     public async Task<UpdateRoleResult> UpdateRoleAsync(Guid id, UpdateRoleRequest request, CancellationToken ct)
@@ -177,4 +205,21 @@ public class RoleService(AppDbContext db) : IRoleService
     // แปลง entity เป็น response (เขียนไว้ที่เดียว)
     private static RoleResponse ToResponse(Role x) =>
         new(x.Id, x.Code, x.NameTh, x.NameEn, x.IsActive, x.IsSuperAdmin, x.IsSystem);
+
+    // role พร้อม permission ที่ได้รับ (เรียงตาม module และ code)
+    private async Task<RoleDetailResponse> ToDetailAsync(Role role, CancellationToken ct)
+    {
+        var permissions = await (
+                from pr in db.PermissionRoles
+                join p in db.Permissions on pr.PermissionId equals p.Id
+                where pr.RoleId == role.Id
+                orderby p.Module, p.Code
+                select p)
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        return new RoleDetailResponse(
+            role.Id, role.Code, role.NameTh, role.NameEn, role.IsActive, role.IsSuperAdmin, role.IsSystem,
+            permissions.Select(PermissionResponse.From).ToList());
+    }
 }
