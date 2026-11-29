@@ -43,6 +43,7 @@
   <data name="FIELD_INVALID_FORMAT"><value>Invalid data format</value></data>
   <data name="FIELD_BODY_REQUIRED"><value>Request body is required</value></data>
   <data name="FIELD_PAGE"><value>Page</value></data>
+  <data name="FIELD_QUERY"><value>Search text</value></data>
   <data name="FIELD_PAGE_SIZE"><value>Page size</value></data>
   <data name="FIELD_RANGE"><value>{0} must be between {1} and {2}</value></data>
   <data name="FIELD_INVALID_VALUE"><value>{0} has an invalid value</value></data>

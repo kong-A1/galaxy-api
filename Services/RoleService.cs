@@ -12,13 +12,30 @@ namespace galaxy_api.Services;
 
 public class RoleService(AppDbContext db) : IRoleService
 {
-    public async Task<PagedResult<RoleResponse>> GetRolesAsync(PageRequest request, CancellationToken ct)
+    public async Task<PagedResult<RoleResponse>> GetRolesAsync(RoleListRequest request, CancellationToken ct)
     {
-        // นับทั้งหมดก่อนแบ่งหน้า
-        var total = await db.Roles.CountAsync(ct);
+        var query = db.Roles.AsNoTracking();
 
-        var items = await db.Roles
-            .AsNoTracking()
+        // คำค้นหา: อยู่ในส่วนใดก็ได้ของ code, nameTh, nameEn (ILIKE = ไม่สนตัวพิมพ์เล็กใหญ่)
+        var q = request.Q.TrimToNull();
+        if (q is not null)
+        {
+            var pattern = $"%{q.EscapeLike()}%";
+            query = query.Where(x =>
+                EF.Functions.ILike(x.Code, pattern, @"\") ||
+                EF.Functions.ILike(x.NameTh, pattern, @"\") ||
+                (x.NameEn != null && EF.Functions.ILike(x.NameEn, pattern, @"\")));
+        }
+
+        if (request.IsActive is bool isActive)
+        {
+            query = query.Where(x => x.IsActive == isActive);
+        }
+
+        // นับเฉพาะที่ตรงเงื่อนไข ก่อนแบ่งหน้า
+        var total = await query.CountAsync(ct);
+
+        var items = await query
             .OrderBy(x => x.Code)
             .ThenBy(x => x.Id)
             .Skip((request.Page - 1) * request.PageSize)
