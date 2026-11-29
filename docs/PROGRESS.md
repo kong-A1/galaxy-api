@@ -1,14 +1,14 @@
 # galaxy-api progress
 
-Last updated: 2026-11-27
+Last updated: 2026-11-29
 
 Branch and pull request status below is as of this date. Check git and GitHub again.
 
 ## Current status
 
-- PRs #1–#7 are merged.
-- Branch `feat/role-detail` adds `GET /roles/{id}`. A pull request into `main` was opened from it; check its state on GitHub.
-- **Next task:** after that pull request is merged, split role and permission names into Thai and English (see the decision below), then teach updating and deleting a role.
+- PRs #1–#8 are merged.
+- Branch `feat/bilingual-names` splits role and permission names into Thai and English and replaces the migration history. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- **Next task:** teach updating and deleting a role (`PUT` / `DELETE /roles/{id}`). One two-language case is still untested (see below).
 
 ## Decisions (current)
 
@@ -21,11 +21,13 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - The `src/` and `tests/` layout is **postponed until testing starts**. It must be set up before creating a test project, because the `.csproj` is at the repo root.
 - **Route style (all topics):** URLs use nouns and the HTTP method states the action: `GET /roles`, `POST /roles`, later `GET`/`PUT`/`DELETE /roles/{id}`. No `list` or `create` words in URLs. `POST /roles` takes a list (`{ "roles": [...] }`); to create one role, send one item.
 - Single items are looked up by `id` (`/roles/{id}`), not by `code`. The user considered `code` and chose `id` because the URL stays stable and codes can be reused after a soft delete. Neither replaces permission checks.
-- **Names in two languages (decided, not built yet):** `roles` and `permissions` get `name_th` (required) and `name_en` (optional). The API fields become `nameTh` and `nameEn`.
-  - Use **two migrations**: first only rename `Name` to `NameTh` without changing comments (gives `RENAME COLUMN`), then add `NameEn` and update comments. Doing it in one step made EF generate `DROP COLUMN name`, which loses existing data. This was checked by reviewing the SQL on a scratch copy, not by running it on a database.
+- **Names in two languages:** `roles` and `permissions` have `name_th` (required) and `name_en` (optional). The role API fields are `nameTh` and `nameEn`; a blank `nameEn` is saved as `null`. There is no permission API yet.
+  - On 2026-11-29 all earlier migrations were **squashed** so that database column order matches the design spreadsheet (a column added later always goes to the end of a PostgreSQL table). This was acceptable only because there is no production database. The migrations are now `Initial` and `AddUsersEmailLowerIndex`.
+  - `AddUsersEmailLowerIndex` holds hand-written SQL for the unique `lower(email)` index, which EF cannot generate. The user approved this exception to the "never edit migrations by hand" rule. **Keep this SQL if migrations are ever regenerated.**
+  - Do not squash again once any real database exists. Another machine with the old history must drop and recreate its database.
   - `master_menus` already has both columns, with `name_en` currently required. Whether it should become optional has not been decided.
 - Batch creation is all or nothing: 1–50 roles per request, no repeated codes within a request, and a code that already exists returns `409` listing the duplicates.
-- The create request accepts only `code` and `name`. `isActive` and `isSuperAdmin` were removed for now ("option A"). Do not let callers set `is_super_admin` or `is_system`.
+- The create request accepts only `code`, `nameTh` and `nameEn`. `isActive` and `isSuperAdmin` were removed for now ("option A"). Do not let callers set `is_super_admin` or `is_system`.
 - Role codes accept only `a-z`, `0-9` and `_` (enforced by the API, not by the database). The design spreadsheet still shows an uppercase example (`ADMIN`).
 - DTOs may be grouped by topic in one file (for example, all role request classes in `Dtos/Requests/RoleRequest.cs`).
 - All columns have database comments through `HasComment()`. Making this a rule for new columns was proposed but not confirmed.
@@ -36,28 +38,35 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Done
 
-- 10 database tables: `users`, `roles`, `permissions`, `user_roles`, `permission_role`, `master_menus`, `menu_permissions`, `refresh_tokens`, `password_reset_tokens`, `audit_logs` (created by the first 5 migrations; all migrations are applied to `galaxy_dev`)
+- 10 database tables: `users`, `roles`, `permissions`, `user_roles`, `permission_role`, `master_menus`, `menu_permissions`, `refresh_tokens`, `password_reset_tokens`, `audit_logs` (created by the `Initial` migration; all migrations are applied to `galaxy_dev`)
 - `AuditInterceptor` (timestamps, `*_by`, soft delete)
 - Structure refactor to match the conventions
 - List roles, `GET /roles` (merged in PR #5)
 - Batch role creation, `POST /roles`
-- Get one role, `GET /roles/{id}`
-- `AddColumnComments` migration: comments on all 10 tables and 86 columns, applied to `galaxy_dev`
+- Get one role, `GET /roles/{id}` (merged in PR #8)
+- Two-language names in code and database; `dotnet build` passes with no warnings.
+- Column comments on all tables (now part of `Initial`)
 
 ## Tested / not tested
 
 - Tested against `galaxy_dev` inside a rolled-back transaction: role soft delete, timestamp updates, a tracked `permission_role` row is not deleted, and a duplicate email that differs only in letter case is rejected.
 - Verified against `galaxy_dev` over HTTP: creating two roles returns `201` with database-generated ids; `isSuperAdmin: true` in the request is ignored; repeated codes in one request return `400`; one new plus one existing code returns `409` and the new one is not saved; the list returns the created roles.
-- The test roles `marketing` and `support` remain in `galaxy_dev`. On 2026-11-27 both showed `isActive: false` although they were created as `true`; the API has no code that changes it, and the cause has not been confirmed.
+- `galaxy_dev` was recreated on 2026-11-29, so earlier test roles are gone and the tables started empty. The unexplained `isActive: false` seen on two old test roles was never diagnosed; watch for it.
+- Squash check: the SQL of the old migrations and the new ones was compared. Columns (types, defaults, nullability), constraints, indexes and comments match, the EF model snapshot is identical, and column order from the SQL matches the spreadsheet. The database was not inspected with a database client. After recreating, `GET /roles` returned `200` with `[]`.
+- Two-language names were checked over HTTP on the recreated database: `GET /roles` and `GET /roles/{id}` return `nameTh` and `nameEn` (three roles saved with both names, Thai text intact); a request without `nameTh` returns `400`.
+- **Not tested:** creating a role without `nameEn` (expected `201` with `nameEn: null`).
+- `galaxy_dev` currently has the test roles `admin`, `staff` and `superadmin`. `superadmin` has `is_super_admin = true` although the API only reads that column, so it was probably changed directly in the database (not confirmed). Its `is_system` is `false`.
+- Earlier HTTP results were recorded when the field was `name`.
+- **All results below were recorded on the database before it was recreated.**
 - `GET /roles/{id}` was verified against `galaxy_dev`: both existing ids return `200`, an unknown id returns `404`, and a non-GUID value returns `404`. A soft-deleted role has not been tested.
 - Not verified against a real database: other validation cases (they were tested only with a simulated database), list ordering with more varied data, and hiding soft-deleted roles through the HTTP endpoint.
-- The comment migration SQL was checked: only `COMMENT ON` statements plus migration history, covering every column. The comments were not viewed in a database client afterwards.
+- Before the squash, the comment migration SQL was checked: only `COMMENT ON` statements plus migration history, covering every column. The comments were not viewed in a database client afterwards.
 - Not tested: deleting a user that has related data against a real database, and `*_by` values with a real user.
 - There are no automated tests yet.
 
 ## Remaining work (proposed order)
 
-1. Split role and permission names into Thai and English.
+1. Test creating a role without `nameEn`.
 2. Update and delete a role (a role that still has users cannot be deleted, and an `is_system` role cannot be edited or deleted; both must be checked in code). The create response `Location` header currently points to `/roles`.
 3. Error handling (`IExceptionHandler` + `ProblemDetails`)
 4. Set up the test layout and start writing tests (use real PostgreSQL, not the EF in-memory provider)
@@ -70,14 +79,13 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Open items
 
-- The design spreadsheet does not show the two-language name columns yet.
 - `galaxy-api.http` still calls the removed `/weatherforecast` endpoint.
 - Should `master_menus.route` be unique?
 - Index on `users.is_active`
 - Delete rules and `audit_logs` writing are not fully implemented in code, and database permissions do not yet make `audit_logs` append-only.
 - `audit_logs.platform_actor_id` and `actor_type = 'platform'` were meant for the cancelled central database and need review.
 - No job cleans up expired tokens yet.
-- The design spreadsheet `Galaxy_Database_Schema_Template_v2.xlsx` is at the repo root on the local machine and is **not committed**. Its Control DB sheets are outdated. The file without `_v2` is an old version.
+- The design spreadsheet `Galaxy_Database_Schema_Template_v2.xlsx` is at the repo root on the local machine and is **not committed**. Its Control DB sheets are outdated. The file without `_v2` is an old version. Its `roles` and `permissions` sheets were updated with `name_th` and `name_en` on 2026-11-29.
 - VS Code go-to-definition is broken (2026-11-26): C# Dev Kit 3.40.215 failed to open the multi-folder workspace (`SolutionData service` error). Version 11.11.115 was installed, but the result after restarting VS Code has not been confirmed. The user parked this. Do not add a `.sln` next to `galaxy-api.csproj` without agreement.
 
 ## Setting up a new machine

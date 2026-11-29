@@ -12,8 +12,8 @@ using galaxy_api.Data;
 namespace galaxy_api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261126112137_AddColumnComments")]
-    partial class AddColumnComments
+    [Migration("20261129070559_AddUsersEmailLowerIndex")]
+    partial class AddUsersEmailLowerIndex
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -363,11 +363,17 @@ namespace galaxy_api.Data.Migrations
                         .HasColumnName("module")
                         .HasComment("กลุ่มของสิทธิ์ ใช้จัดหมวดบนหน้าจอจัดการ role");
 
-                    b.Property<string>("Name")
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name_en")
+                        .HasComment("ชื่อสิทธิ์ในภาษาอังกฤษ");
+
+                    b.Property<string>("NameTh")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
-                        .HasColumnName("name")
+                        .HasColumnName("name_th")
                         .HasComment("ชื่อสิทธิ์ที่แสดงบนหน้าจอจัดการ role");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
@@ -550,11 +556,17 @@ namespace galaxy_api.Data.Migrations
                         .HasColumnName("is_system")
                         .HasComment("บทบาทที่ระบบสร้างให้ (seed) ห้ามแก้ไขหรือลบผ่านหน้าจอ");
 
-                    b.Property<string>("Name")
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("name_en")
+                        .HasComment("ชื่อบทบาทในภาษาอังกฤษ");
+
+                    b.Property<string>("NameTh")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
-                        .HasColumnName("name")
+                        .HasColumnName("name_th")
                         .HasComment("ชื่อบทบาทที่แสดงบนหน้าจอ");
 
                     b.Property<DateTimeOffset>("UpdatedAt")

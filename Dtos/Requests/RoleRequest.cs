@@ -45,5 +45,8 @@ public record CreateRoleItem
 
     [Required]
     [StringLength(50)]
-    public string Name { get; init; } = "";
+    public string NameTh { get; init; } = "";
+
+    [StringLength(50)]
+    public string? NameEn { get; init; }
 }
