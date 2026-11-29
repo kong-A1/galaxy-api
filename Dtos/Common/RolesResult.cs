@@ -5,3 +5,15 @@ namespace galaxy_api.Dtos.Common;
 public record CreateRolesResult(
     List<RoleResponse> Created,
     List<string> DuplicateCodes);
+
+public enum UpdateRoleStatus
+{
+    Updated,
+    NotFound,
+    SystemRole,
+    CannotDisableSuperAdmin
+}
+
+public record UpdateRoleResult(
+    UpdateRoleStatus Status,
+    RoleResponse? Role = null);

@@ -76,4 +76,42 @@ public class RoleService(AppDbContext db) : IRoleService
             ))
             .SingleOrDefaultAsync(ct);
     }
+
+    public async Task<UpdateRoleResult> UpdateRoleAsync(Guid id, UpdateRoleRequest request, CancellationToken ct)
+    {
+        // 1. หา role
+        var role = await db.Roles.SingleOrDefaultAsync(x => x.Id == id, ct);
+
+        if (role is null)
+        {
+            return new UpdateRoleResult(UpdateRoleStatus.NotFound);
+        }
+
+        // 2. ตรวจกติกา
+        if (role.IsSystem)
+        {
+            return new UpdateRoleResult(UpdateRoleStatus.SystemRole);
+        }
+
+        var isActive = request.IsActive!.Value;
+
+        if (role.IsSuperAdmin && !isActive)
+        {
+            return new UpdateRoleResult(UpdateRoleStatus.CannotDisableSuperAdmin);
+        }
+
+        // 3. แก้ค่า แล้วบันทึก
+        role.NameTh = request.NameTh.Trim();
+        role.NameEn = string.IsNullOrWhiteSpace(request.NameEn) ? null : request.NameEn.Trim();
+        role.IsActive = isActive;
+
+        await db.SaveChangesAsync(ct);
+
+        // 4. ส่งผลกลับ
+        return new UpdateRoleResult(
+            UpdateRoleStatus.Updated,
+            new RoleResponse(
+                role.Id, role.Code, role.NameTh, role.NameEn,
+                role.IsActive, role.IsSuperAdmin, role.IsSystem));
+    }
 }
