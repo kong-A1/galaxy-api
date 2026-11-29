@@ -59,11 +59,35 @@ public class RolesController(IRoleService roleService) : ControllerBase
                 statusCode: StatusCodes.Status404NotFound,
                 title: "Role not found"),
             UpdateRoleStatus.SystemRole => Problem(
-                statusCode: StatusCodes.Status400BadRequest,
+                statusCode: StatusCodes.Status409Conflict,
                 title: "Cannot update system role"),
             UpdateRoleStatus.CannotDisableSuperAdmin => Problem(
-                statusCode: StatusCodes.Status400BadRequest,
+                statusCode: StatusCodes.Status409Conflict,
                 title: "Cannot disable super admin role"),
+            _ => throw new ArgumentOutOfRangeException()
+        };
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult> DeleteRole(Guid id, CancellationToken ct)
+    {
+        var status = await roleService.DeleteRoleAsync(id, ct);
+
+        return status switch
+        {
+            DeleteRoleStatus.Deleted => NoContent(),
+            DeleteRoleStatus.NotFound => Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Role not found"),
+            DeleteRoleStatus.SystemRole => Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Cannot delete system role"),
+            DeleteRoleStatus.SuperAdminRole => Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Cannot delete super admin role"),
+            DeleteRoleStatus.HasUsers => Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "Cannot delete role that has users"),
             _ => throw new ArgumentOutOfRangeException()
         };
     }

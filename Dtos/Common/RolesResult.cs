@@ -17,3 +17,12 @@ public enum UpdateRoleStatus
 public record UpdateRoleResult(
     UpdateRoleStatus Status,
     RoleResponse? Role = null);
+
+public enum DeleteRoleStatus
+{
+    Deleted,
+    NotFound,
+    SystemRole,
+    SuperAdminRole,
+    HasUsers
+}
