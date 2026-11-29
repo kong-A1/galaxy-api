@@ -50,3 +50,16 @@ public record CreateRoleItem
     [StringLength(50)]
     public string? NameEn { get; init; }
 }
+
+public record UpdateRoleRequest
+{
+    [Required]
+    [StringLength(50)]
+    public string NameTh { get; init; } = "";
+
+    [StringLength(50)]
+    public string? NameEn { get; init; }
+
+    [Required]
+    public bool? IsActive { get; init; }
+}

@@ -2,6 +2,7 @@ using galaxy_api.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using galaxy_api.Dtos.Requests;
 using galaxy_api.Dtos.Responses;
+using galaxy_api.Dtos.Common;
 namespace galaxy_api.Controllers;
 
 [ApiController]
@@ -44,5 +45,26 @@ public class RolesController(IRoleService roleService) : ControllerBase
         }
 
         return Ok(role);
+    }
+
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<RoleResponse>> UpdateRole(Guid id, UpdateRoleRequest request, CancellationToken ct)
+    {
+        var result = await roleService.UpdateRoleAsync(id, request, ct);
+
+        return result.Status switch
+        {
+            UpdateRoleStatus.Updated => Ok(result.Role),
+            UpdateRoleStatus.NotFound => Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "Role not found"),
+            UpdateRoleStatus.SystemRole => Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Cannot update system role"),
+            UpdateRoleStatus.CannotDisableSuperAdmin => Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "Cannot disable super admin role"),
+            _ => throw new ArgumentOutOfRangeException()
+        };
     }
 }

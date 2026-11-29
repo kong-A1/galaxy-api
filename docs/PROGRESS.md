@@ -6,9 +6,9 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Current status
 
-- PRs #1–#8 are merged.
-- Branch `feat/bilingual-names` splits role and permission names into Thai and English and replaces the migration history. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
-- **Next task:** teach updating and deleting a role (`PUT` / `DELETE /roles/{id}`). One two-language case is still untested (see below).
+- PRs #1–#9 are merged.
+- Branch `feat/update-delete-role` adds `PUT /roles/{id}`. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- **Next task:** teach `DELETE /roles/{id}`.
 
 ## Decisions (current)
 
@@ -28,6 +28,8 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
   - `master_menus` already has both columns, with `name_en` currently required. Whether it should become optional has not been decided.
 - Batch creation is all or nothing: 1–50 roles per request, no repeated codes within a request, and a code that already exists returns `409` listing the duplicates.
 - The create request accepts only `code`, `nameTh` and `nameEn`. `isActive` and `isSuperAdmin` were removed for now ("option A"). Do not let callers set `is_super_admin` or `is_system`.
+- **Updating a role (`PUT /roles/{id}`):** the request replaces `nameTh`, `nameEn` and `isActive`. `nameTh` and `isActive` are required (`isActive` is `bool?` with `[Required]`, so leaving it out is a `400` instead of disabling the role). Leaving out `nameEn` clears it. `code`, `isSuperAdmin` and `isSystem` cannot be changed. A system role cannot be edited, and a super admin role cannot be disabled. This second rule is a simple safeguard until user management exists; it does not yet guarantee that an active super admin **user** exists.
+  - Status codes: `200` updated, `404` not found. Both rule violations currently return **`400`**. `409` was proposed and agreed in the plan, because the request is valid but conflicts with the state of the data, but the code uses `400`. **Not decided:** confirm which one to keep.
 - Role codes accept only `a-z`, `0-9` and `_` (enforced by the API, not by the database). The design spreadsheet still shows an uppercase example (`ADMIN`).
 - DTOs may be grouped by topic in one file (for example, all role request classes in `Dtos/Requests/RoleRequest.cs`).
 - All columns have database comments through `HasComment()`. Making this a rule for new columns was proposed but not confirmed.
@@ -44,7 +46,8 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - List roles, `GET /roles` (merged in PR #5)
 - Batch role creation, `POST /roles`
 - Get one role, `GET /roles/{id}` (merged in PR #8)
-- Two-language names in code and database; `dotnet build` passes with no warnings.
+- Two-language names in code and database (merged in PR #9); `dotnet build` passes with no warnings.
+- Update a role, `PUT /roles/{id}`
 - Column comments on all tables (now part of `Initial`)
 
 ## Tested / not tested
@@ -55,7 +58,8 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Squash check: the SQL of the old migrations and the new ones was compared. Columns (types, defaults, nullability), constraints, indexes and comments match, the EF model snapshot is identical, and column order from the SQL matches the spreadsheet. The database was not inspected with a database client. After recreating, `GET /roles` returned `200` with `[]`.
 - Two-language names were checked over HTTP on the recreated database: `GET /roles` and `GET /roles/{id}` return `nameTh` and `nameEn` (three roles saved with both names, Thai text intact); a request without `nameTh` returns `400`.
 - **Not tested:** creating a role without `nameEn` (expected `201` with `nameEn: null`).
-- `galaxy_dev` currently has the test roles `admin`, `staff` and `superadmin`. `superadmin` has `is_super_admin = true` although the API only reads that column, so it was probably changed directly in the database (not confirmed). Its `is_system` is `false`.
+- `galaxy_dev` currently has the test roles `admin`, `staff`, `superadmin` and `test`. `superadmin` has `is_super_admin = true` and `is_system = true`; the API only reads these columns, so they were changed directly in the database.
+- `PUT /roles/{id}`: on 2026-11-29 the user tested these cases in Swagger and reported that all passed: update names; omit `nameEn`; omit `isActive`; unknown id; edit a system role; disable a super admin. The individual responses were not reviewed by the assistant. An earlier `200` on the system role case happened while `is_system` had been set to `false` in the database.
 - Earlier HTTP results were recorded when the field was `name`.
 - **All results below were recorded on the database before it was recreated.**
 - `GET /roles/{id}` was verified against `galaxy_dev`: both existing ids return `200`, an unknown id returns `404`, and a non-GUID value returns `404`. A soft-deleted role has not been tested.
@@ -66,8 +70,8 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Remaining work (proposed order)
 
-1. Test creating a role without `nameEn`.
-2. Update and delete a role (a role that still has users cannot be deleted, and an `is_system` role cannot be edited or deleted; both must be checked in code). The create response `Location` header currently points to `/roles`.
+1. Test creating a role without `nameEn` with `POST /roles`.
+2. Delete a role (a role that still has users cannot be deleted, and an `is_system` role cannot be deleted; both must be checked in code). Also decide `400` or `409` for the update rules. The create response `Location` header currently points to `/roles`.
 3. Error handling (`IExceptionHandler` + `ProblemDetails`)
 4. Set up the test layout and start writing tests (use real PostgreSQL, not the EF in-memory provider)
 5. Seed data: system user, permissions, roles
