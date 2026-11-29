@@ -10,4 +10,5 @@ public interface IRoleService
     Task<CreateRolesResult> CreateRolesAsync(CreateRolesRequest request, CancellationToken ct);
     Task<RoleResponse?> GetRoleByIdAsync(Guid id, CancellationToken ct);
     Task<UpdateRoleResult> UpdateRoleAsync(Guid id, UpdateRoleRequest request, CancellationToken ct);
+    Task<DeleteRoleStatus> DeleteRoleAsync(Guid id, CancellationToken ct);
 }

@@ -6,9 +6,9 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Current status
 
-- PRs #1–#9 are merged.
-- Branch `feat/update-delete-role` adds `PUT /roles/{id}`. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
-- **Next task:** teach `DELETE /roles/{id}`.
+- PRs #1–#10 are merged.
+- Branch `feat/delete-role` adds `DELETE /roles/{id}` and changes the update rule violations to `409`. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- **Next task:** error handling (`IExceptionHandler` + `ProblemDetails`); see the remaining work list.
 
 ## Decisions (current)
 
@@ -29,7 +29,9 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Batch creation is all or nothing: 1–50 roles per request, no repeated codes within a request, and a code that already exists returns `409` listing the duplicates.
 - The create request accepts only `code`, `nameTh` and `nameEn`. `isActive` and `isSuperAdmin` were removed for now ("option A"). Do not let callers set `is_super_admin` or `is_system`.
 - **Updating a role (`PUT /roles/{id}`):** the request replaces `nameTh`, `nameEn` and `isActive`. `nameTh` and `isActive` are required (`isActive` is `bool?` with `[Required]`, so leaving it out is a `400` instead of disabling the role). Leaving out `nameEn` clears it. `code`, `isSuperAdmin` and `isSystem` cannot be changed. A system role cannot be edited, and a super admin role cannot be disabled. This second rule is a simple safeguard until user management exists; it does not yet guarantee that an active super admin **user** exists.
-  - Status codes: `200` updated, `404` not found. Both rule violations currently return **`400`**. `409` was proposed and agreed in the plan, because the request is valid but conflicts with the state of the data, but the code uses `400`. **Not decided:** confirm which one to keep.
+  - Status codes: `200` updated, `404` not found, `409` for both rule violations.
+- **Role business-rule failures return `409`** (decided 2026-11-29): the request is valid but conflicts with the state of the data. `400` is for request validation errors.
+- **Deleting a role (`DELETE /roles/{id}`):** soft delete through the interceptor; returns `204`. A missing or already deleted role returns `404`. System roles, super admin roles, and roles still assigned to a user who is not soft deleted return `409`. Rows in `user_roles` and `permission_role` are kept. Do not use `ExecuteDeleteAsync`, which bypasses the interceptor. The check for assigned users and the delete are separate steps, so a user assigned at the same moment is not guarded against; revisit when the role assignment API is built.
 - Role codes accept only `a-z`, `0-9` and `_` (enforced by the API, not by the database). The design spreadsheet still shows an uppercase example (`ADMIN`).
 - DTOs may be grouped by topic in one file (for example, all role request classes in `Dtos/Requests/RoleRequest.cs`).
 - All columns have database comments through `HasComment()`. Making this a rule for new columns was proposed but not confirmed.
@@ -47,7 +49,8 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Batch role creation, `POST /roles`
 - Get one role, `GET /roles/{id}` (merged in PR #8)
 - Two-language names in code and database (merged in PR #9); `dotnet build` passes with no warnings.
-- Update a role, `PUT /roles/{id}`
+- Update a role, `PUT /roles/{id}` (merged in PR #10)
+- Delete a role, `DELETE /roles/{id}`
 - Column comments on all tables (now part of `Initial`)
 
 ## Tested / not tested
@@ -58,8 +61,9 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Squash check: the SQL of the old migrations and the new ones was compared. Columns (types, defaults, nullability), constraints, indexes and comments match, the EF model snapshot is identical, and column order from the SQL matches the spreadsheet. The database was not inspected with a database client. After recreating, `GET /roles` returned `200` with `[]`.
 - Two-language names were checked over HTTP on the recreated database: `GET /roles` and `GET /roles/{id}` return `nameTh` and `nameEn` (three roles saved with both names, Thai text intact); a request without `nameTh` returns `400`.
 - **Not tested:** creating a role without `nameEn` (expected `201` with `nameEn: null`).
-- `galaxy_dev` currently has the test roles `admin`, `staff`, `superadmin` and `test`. `superadmin` has `is_super_admin = true` and `is_system = true`; the API only reads these columns, so they were changed directly in the database.
+- `galaxy_dev` currently has the test roles `admin`, `staff` and `superadmin`; `test` was soft deleted during delete testing. `superadmin` has `is_super_admin = true` and `is_system = true`; the API only reads these columns, so they were changed directly in the database.
 - `PUT /roles/{id}`: on 2026-11-29 the user tested these cases in Swagger and reported that all passed: update names; omit `nameEn`; omit `isActive`; unknown id; edit a system role; disable a super admin. The individual responses were not reviewed by the assistant. An earlier `200` on the system role case happened while `is_system` had been set to `false` in the database.
+- `DELETE /roles/{id}`: on 2026-11-29 the user ran the test steps and reported that they passed. The assistant confirmed afterwards that the running API exposes `DELETE`, the `test` role is gone from `GET /roles`, `GET /roles/{id}` for it returns `404`, and `superadmin` still exists. The assistant did not see the individual responses or the database row, and it was not stated whether deleting a super admin role that is not a system role was tried.
 - Earlier HTTP results were recorded when the field was `name`.
 - **All results below were recorded on the database before it was recreated.**
 - `GET /roles/{id}` was verified against `galaxy_dev`: both existing ids return `200`, an unknown id returns `404`, and a non-GUID value returns `404`. A soft-deleted role has not been tested.
@@ -71,7 +75,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 ## Remaining work (proposed order)
 
 1. Test creating a role without `nameEn` with `POST /roles`.
-2. Delete a role (a role that still has users cannot be deleted, and an `is_system` role cannot be deleted; both must be checked in code). Also decide `400` or `409` for the update rules. The create response `Location` header currently points to `/roles`.
+2. ~~Update and delete a role~~ (done). The create response `Location` header still points to `/roles`.
 3. Error handling (`IExceptionHandler` + `ProblemDetails`)
 4. Set up the test layout and start writing tests (use real PostgreSQL, not the EF in-memory provider)
 5. Seed data: system user, permissions, roles

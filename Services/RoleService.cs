@@ -114,4 +114,41 @@ public class RoleService(AppDbContext db) : IRoleService
                 role.Id, role.Code, role.NameTh, role.NameEn,
                 role.IsActive, role.IsSuperAdmin, role.IsSystem));
     }
+
+    public async Task<DeleteRoleStatus> DeleteRoleAsync(Guid id, CancellationToken ct)
+    {
+        // 1. หา role
+        var role = await db.Roles.SingleOrDefaultAsync(x => x.Id == id, ct);
+
+        if (role is null)
+        {
+            return DeleteRoleStatus.NotFound;
+        }
+
+        // 2. ตรวจกติกา
+        if (role.IsSystem)
+        {
+            return DeleteRoleStatus.SystemRole;
+        }
+
+        if (role.IsSuperAdmin)
+        {
+            return DeleteRoleStatus.SuperAdminRole;
+        }
+
+        var hasUsers = await db.UserRoles.AnyAsync(
+            ur => ur.RoleId == id && db.Users.Any(u => u.Id == ur.UserId), ct
+        );
+
+        if (hasUsers)
+        {
+            return DeleteRoleStatus.HasUsers;
+        }
+
+        // 3. ลบ (interceptor เปลี่ยนเป็น soft delete)
+        db.Roles.Remove(role);
+        await db.SaveChangesAsync(ct);
+
+        return DeleteRoleStatus.Deleted;
+    }
 }
