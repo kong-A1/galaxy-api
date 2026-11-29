@@ -100,7 +100,7 @@ public class ErrorExamplesTransformer(IStringLocalizerFactory factory) : IOpenAp
                 foreach (var property in p.Type.GetProperties())
                 {
                     var message = RuleMessage(property, text);
-                    if (message is not null) return new() { [property.Name] = [message] };
+                    if (message is not null) return new() { [JsonNamingPolicy.CamelCase.ConvertName(property.Name)] = [message] };
                 }
             }
         }

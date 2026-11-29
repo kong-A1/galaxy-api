@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.ComponentModel.DataAnnotations;
 using galaxy_api.Resources;
 using Microsoft.Extensions.Localization;
@@ -15,6 +16,9 @@ public record CreateRolesRequest : IValidatableObject
     [MaxLength(50, ErrorMessage = MessageKeys.FieldMaxItems)]
     public List<CreateRoleItem> Roles { get; init; } = [];
 
+    // ชื่อ field ใน errors ต้องเป็น camelCase เหมือน error อื่น
+    private static readonly string RolesField = JsonNamingPolicy.CamelCase.ConvertName(nameof(Roles));
+
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
         var text = context.GetRequiredService<IStringLocalizer<Messages>>();
@@ -22,7 +26,7 @@ public record CreateRolesRequest : IValidatableObject
         if (Roles.Any(x => x is null))
         {
             yield return new ValidationResult(
-                text[MessageKeys.FieldHasEmptyItem, text[MessageKeys.FieldRoles].Value], [nameof(Roles)]);
+                text[MessageKeys.FieldHasEmptyItem, text[MessageKeys.FieldRoles].Value], [RolesField]);
             yield break;
         }
 
@@ -35,7 +39,7 @@ public record CreateRolesRequest : IValidatableObject
         if (repeated.Count > 0)
         {
             yield return new ValidationResult(
-                text[MessageKeys.DuplicateValues, string.Join(", ", repeated)], [nameof(Roles)]);
+                text[MessageKeys.DuplicateValues, string.Join(", ", repeated)], [RolesField]);
         }
     }
 }
@@ -86,4 +90,13 @@ public record RoleListRequest : PageRequest
     // ไม่ส่ง = ทั้งหมด
     [Display(Name = MessageKeys.FieldIsActive)]
     public bool? IsActive { get; init; }
+}
+
+// กำหนด permission ให้ role แทนที่ทั้งชุด
+public record RolePermissionsRequest
+{
+    [Display(Name = MessageKeys.FieldPermissionIds)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    [MaxLength(200, ErrorMessage = MessageKeys.FieldMaxItems)]
+    public List<Guid> PermissionIds { get; init; } = [];
 }

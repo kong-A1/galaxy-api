@@ -4,6 +4,7 @@
   <data name="RESOURCE"><value>Resource</value></data>
   <data name="ROLE"><value>Role</value></data>
   <data name="USER"><value>User</value></data>
+  <data name="PERMISSION"><value>Permission</value></data>
 
   <!-- Success -->
   <data name="OK"><value>OK</value></data>
@@ -51,6 +52,9 @@
   <data name="FIELD_EMAIL"><value>Email</value></data>
   <data name="FIELD_PASSWORD"><value>Password</value></data>
   <data name="FIELD_ROLE_IDS"><value>Roles</value></data>
+  <data name="FIELD_MODULE"><value>Module</value></data>
+  <data name="FIELD_DESCRIPTION"><value>Description</value></data>
+  <data name="FIELD_PERMISSION_IDS"><value>Permissions</value></data>
   <data name="FIELD_PAGE_SIZE"><value>Page size</value></data>
   <data name="FIELD_RANGE"><value>{0} must be between {1} and {2}</value></data>
   <data name="FIELD_LENGTH_RANGE"><value>{0} must be {2}–{1} characters</value></data>

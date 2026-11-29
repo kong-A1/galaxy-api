@@ -19,6 +19,12 @@ public static class SeedData
         ("role:read", "ดูบทบาท", "View roles"),
         ("role:create", "สร้างบทบาท", "Create roles"),
         ("role:update", "แก้ไขบทบาท", "Update roles"),
-        ("role:delete", "ลบบทบาท", "Delete roles")
+        ("role:delete", "ลบบทบาท", "Delete roles"),
+        ("user:read", "ดูผู้ใช้", "View users"),
+        ("user:create", "สร้างผู้ใช้", "Create users"),
+        ("user:update", "แก้ไขผู้ใช้", "Update users"),
+        ("user:delete", "ลบผู้ใช้", "Delete users"),
+        ("permission:read", "ดูสิทธิ์", "View permissions"),
+        ("permission:update", "แก้ไขสิทธิ์", "Update permissions")
     ];
 }

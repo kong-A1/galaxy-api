@@ -4,6 +4,7 @@
   <data name="RESOURCE"><value>ข้อมูล</value></data>
   <data name="ROLE"><value>บทบาท</value></data>
   <data name="USER"><value>ผู้ใช้</value></data>
+  <data name="PERMISSION"><value>สิทธิ์</value></data>
 
   <!-- สำเร็จ -->
   <data name="OK"><value>สำเร็จ</value></data>
@@ -51,6 +52,9 @@
   <data name="FIELD_EMAIL"><value>อีเมล</value></data>
   <data name="FIELD_PASSWORD"><value>รหัสผ่าน</value></data>
   <data name="FIELD_ROLE_IDS"><value>บทบาท</value></data>
+  <data name="FIELD_MODULE"><value>กลุ่มสิทธิ์</value></data>
+  <data name="FIELD_DESCRIPTION"><value>คำอธิบาย</value></data>
+  <data name="FIELD_PERMISSION_IDS"><value>สิทธิ์</value></data>
   <data name="FIELD_PAGE_SIZE"><value>จำนวนต่อหน้า</value></data>
   <data name="FIELD_RANGE"><value>{0}ต้องอยู่ระหว่าง {1} ถึง {2}</value></data>
   <data name="FIELD_LENGTH_RANGE"><value>{0}ต้องมี {2}–{1} ตัวอักษร</value></data>

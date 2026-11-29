@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Diagnostics;
 using galaxy_api.Dtos.Common;
 using galaxy_api.Resources;
@@ -59,7 +60,7 @@ public abstract class ApiController : ControllerBase
     protected ObjectResult FailNotFoundValues(string field, string resource, IEnumerable<object> values) =>
         FailValidation(new Dictionary<string, string[]>
         {
-            [field] = [Text[MessageKeys.NotFoundValues, Text[resource].Value, string.Join(", ", values)].Value]
+            [JsonNamingPolicy.CamelCase.ConvertName(field)] = [Text[MessageKeys.NotFoundValues, Text[resource].Value, string.Join(", ", values)].Value]
         });
 
     // 401

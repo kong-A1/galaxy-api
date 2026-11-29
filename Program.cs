@@ -34,7 +34,9 @@ builder.Services.AddOpenApi(o => o
     });
     return Task.CompletedTask;
 }));
-builder.Services.AddControllers()
+builder.Services.AddControllers(o =>
+        // ชื่อ query และชื่อใน errors เป็น camelCase เหมือน JSON
+        o.ModelMetadataDetailsProviders.Add(new CamelCaseBindingMetadataProvider()))
     // ให้ ErrorMessage และ Display ใน DTO แปลจาก Resources/Messages.*.resx
     .AddDataAnnotationsLocalization(o =>
         o.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(Messages)))

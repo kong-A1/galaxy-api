@@ -89,7 +89,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var response = await CreateAsync("Somchai", "unknown-role@test.local", [unknown]);
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
-        Assert.Equal($"ไม่พบบทบาท: {unknown}", body.GetProperty("errors").GetProperty("RoleIds")[0].GetString());
+        Assert.Equal($"ไม่พบบทบาท: {unknown}", body.GetProperty("errors").GetProperty("roleIds")[0].GetString());
         Assert.False(await WithDbAsync(db => db.Users.AnyAsync()));
     }
 
@@ -104,10 +104,10 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
     }
 
     [Theory]
-    [InlineData("""{"name":"A","email":"not-an-email","password":"Passw0rd!","roleIds":[]}""", "Email", "อีเมลมีรูปแบบไม่ถูกต้อง")]
-    [InlineData("""{"name":"A","email":"a@test.local","password":"short","roleIds":[]}""", "Password", "รหัสผ่านต้องมี 8–128 ตัวอักษร")]
-    [InlineData("""{"email":"a@test.local","password":"Passw0rd!","roleIds":[]}""", "Name", "กรุณากรอกชื่อ")]
-    [InlineData("""{"name":"A","email":"a@test.local","roleIds":[]}""", "Password", "กรุณากรอกรหัสผ่าน")]
+    [InlineData("""{"name":"A","email":"not-an-email","password":"Passw0rd!","roleIds":[]}""", "email", "อีเมลมีรูปแบบไม่ถูกต้อง")]
+    [InlineData("""{"name":"A","email":"a@test.local","password":"short","roleIds":[]}""", "password", "รหัสผ่านต้องมี 8–128 ตัวอักษร")]
+    [InlineData("""{"email":"a@test.local","password":"Passw0rd!","roleIds":[]}""", "name", "กรุณากรอกชื่อ")]
+    [InlineData("""{"name":"A","email":"a@test.local","roleIds":[]}""", "password", "กรุณากรอกรหัสผ่าน")]
     public async Task Create_InvalidBody_Returns400(string json, string field, string message)
     {
         var response = await Client.PostAsync("/users", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));

@@ -8,6 +8,7 @@ public static class MessageKeys
     public const string Resource = "RESOURCE";
     public const string Role = "ROLE";
     public const string User = "USER";
+    public const string Permission = "PERMISSION";
 
     // สำเร็จ
     public const string Ok = "OK";
@@ -32,6 +33,9 @@ public static class MessageKeys
     public const string FieldEmail = "FIELD_EMAIL";
     public const string FieldPassword = "FIELD_PASSWORD";
     public const string FieldRoleIds = "FIELD_ROLE_IDS";
+    public const string FieldModule = "FIELD_MODULE";
+    public const string FieldDescription = "FIELD_DESCRIPTION";
+    public const string FieldPermissionIds = "FIELD_PERMISSION_IDS";
 
     // ข้อความ validation (ใช้กับ ErrorMessage)
     public const string FieldRequired = "FIELD_REQUIRED";
