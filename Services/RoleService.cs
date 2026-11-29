@@ -16,7 +16,7 @@ public class RoleService(AppDbContext db) : IRoleService
         return await db.Roles
             .OrderBy(x => x.Code)
             .Select(x => new RoleResponse(
-                x.Id, x.Code, x.Name, x.IsActive, x.IsSuperAdmin, x.IsSystem))
+                x.Id, x.Code, x.NameTh, x.NameEn, x.IsActive, x.IsSuperAdmin, x.IsSystem))
             .ToListAsync(ct);
     }
 
@@ -26,7 +26,8 @@ public class RoleService(AppDbContext db) : IRoleService
             .Select(x => new Role
             {
                 Code = x.Code,
-                Name = x.Name.Trim()
+                NameTh = x.NameTh.Trim(),
+                NameEn = string.IsNullOrWhiteSpace(x.NameEn) ? null : x.NameEn.Trim()
             })
             .ToList();
 
@@ -54,7 +55,7 @@ public class RoleService(AppDbContext db) : IRoleService
 
         var created = roles
             .Select(x => new RoleResponse(
-                x.Id, x.Code, x.Name, x.IsActive, x.IsSuperAdmin, x.IsSystem))
+                x.Id, x.Code, x.NameTh, x.NameEn, x.IsActive, x.IsSuperAdmin, x.IsSystem))
             .ToList();
 
         return new CreateRolesResult(created, []);
@@ -67,7 +68,8 @@ public class RoleService(AppDbContext db) : IRoleService
             .Select(x => new RoleResponse(
                 x.Id,
                 x.Code,
-                x.Name,
+                x.NameTh,
+                x.NameEn,
                 x.IsActive,
                 x.IsSuperAdmin,
                 x.IsSystem

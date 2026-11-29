@@ -3,7 +3,8 @@ namespace galaxy_api.Dtos.Responses;
 public record RoleResponse(
     Guid Id,
     string Code,
-    string Name,
+    string NameTh,
+    string? NameEn,
     bool IsActive,
     bool IsSuperAdmin,
     bool IsSystem

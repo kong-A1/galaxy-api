@@ -15,7 +15,8 @@ public class PermissionConfiguration : IEntityTypeConfiguration<Permission>
         builder.Property(x => x.Code).HasMaxLength(100);
         builder.HasIndex(x => x.Code).IsUnique();
 
-        builder.Property(x => x.Name).HasMaxLength(50);
+        builder.Property(x => x.NameTh).HasMaxLength(50);
+        builder.Property(x => x.NameEn).HasMaxLength(50);
         builder.Property(x => x.Module).HasMaxLength(50);
         builder.Property(x => x.Description).HasMaxLength(255);
 
@@ -30,8 +31,10 @@ public class PermissionConfiguration : IEntityTypeConfiguration<Permission>
             .HasComment("รหัสสิทธิ์ (UUID)");
         builder.Property(x => x.Code)
             .HasComment("รหัสสิทธิ์รูปแบบ resource:action เช่น member:read ใช้ในโค้ดตรวจสิทธิ์ ไม่ซ้ำ");
-        builder.Property(x => x.Name)
+        builder.Property(x => x.NameTh)
             .HasComment("ชื่อสิทธิ์ที่แสดงบนหน้าจอจัดการ role");
+        builder.Property(x => x.NameEn)
+            .HasComment("ชื่อสิทธิ์ในภาษาอังกฤษ");
         builder.Property(x => x.Module)
             .HasComment("กลุ่มของสิทธิ์ ใช้จัดหมวดบนหน้าจอจัดการ role");
         builder.Property(x => x.Description)

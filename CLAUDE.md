@@ -50,7 +50,7 @@ Update `docs/PROGRESS.md` (what was done, what was decided, what is still open, 
 - `AuditInterceptor` fills timestamps and `*_by` columns, and turns deletes of `AuditableBase` entities into soft deletes.
   - `AppDbContext` sets `CascadeDeleteTiming` and `DeleteOrphansTiming` to `OnSaveChanges`. **Do not remove this**, or EF will handle related data before the interceptor runs.
   - `ExecuteUpdateAsync`, `ExecuteDeleteAsync` and raw SQL bypass the interceptor.
-- The unique index on `lower(email)` for `users` is raw SQL in the `AddRolesAndUsers` migration, so it is not part of the EF model.
+- The unique index on `lower(email)` for `users` is raw SQL in the `AddUsersEmailLowerIndex` migration, so it is not part of the EF model.
 - `MapControllers()` is enabled only in Development because there is no authentication yet.
 
 ## Security

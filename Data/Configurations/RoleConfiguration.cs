@@ -16,7 +16,8 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
             .IsUnique()
             .HasFilter("deleted_at IS NULL");
 
-        builder.Property(x => x.Name).HasMaxLength(50);
+        builder.Property(x => x.NameTh).HasMaxLength(50);
+        builder.Property(x => x.NameEn).HasMaxLength(50);
 
         builder.Property(x => x.IsActive).HasDefaultValue(true);
         builder.Property(x => x.IsSuperAdmin).HasDefaultValue(false);
@@ -26,8 +27,10 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
         builder.ToTable(t => t.HasComment("บทบาทของผู้ใช้"));
         builder.Property(x => x.Code)
             .HasComment("รหัสบทบาทสำหรับอ้างอิงในโค้ด ไม่ซ้ำ (นับเฉพาะแถวที่ยังไม่ถูกลบ)");
-        builder.Property(x => x.Name)
+        builder.Property(x => x.NameTh)
             .HasComment("ชื่อบทบาทที่แสดงบนหน้าจอ");
+        builder.Property(x => x.NameEn)
+            .HasComment("ชื่อบทบาทในภาษาอังกฤษ");
         builder.Property(x => x.IsActive)
             .HasComment("เปิด/ปิดบทบาทชั่วคราว FALSE = ผู้ใช้ที่มีบทบาทนี้ไม่ได้รับสิทธิ์จากบทบาทนี้");
         builder.Property(x => x.IsSuperAdmin)
