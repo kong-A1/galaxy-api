@@ -320,7 +320,9 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJsonAsync(response);
         Assert.Equal("ลบบทบาทสำเร็จ", body.GetProperty("message").GetString());
-        Assert.Equal(JsonValueKind.Null, body.GetProperty("data").ValueKind);
+        // data = ข้อมูลของ role ที่ถูกลบ
+        Assert.Equal(role.Id, body.GetProperty("data").GetProperty("id").GetGuid());
+        Assert.Equal("sales", body.GetProperty("data").GetProperty("code").GetString());
 
         // แถวยังอยู่ แต่มี deleted_at
         var deletedAt = await WithDbAsync(db => db.Roles.IgnoreQueryFilters()

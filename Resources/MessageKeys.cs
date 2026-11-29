@@ -7,6 +7,7 @@ public static class MessageKeys
     // ชื่อเรื่อง ใช้ใส่ใน {0}
     public const string Resource = "RESOURCE";
     public const string Role = "ROLE";
+    public const string User = "USER";
 
     // สำเร็จ
     public const string Ok = "OK";
@@ -16,6 +17,7 @@ public static class MessageKeys
 
     // รายละเอียดเพิ่มเติม (description)
     public const string DuplicateValues = "DUPLICATE_VALUES";
+    public const string NotFoundValues = "NOT_FOUND_VALUES";
 
     // ชื่อ field (ใช้กับ [Display])
     public const string FieldRoles = "FIELD_ROLES";
@@ -26,6 +28,10 @@ public static class MessageKeys
     public const string FieldPage = "FIELD_PAGE";
     public const string FieldPageSize = "FIELD_PAGE_SIZE";
     public const string FieldQuery = "FIELD_QUERY";
+    public const string FieldName = "FIELD_NAME";
+    public const string FieldEmail = "FIELD_EMAIL";
+    public const string FieldPassword = "FIELD_PASSWORD";
+    public const string FieldRoleIds = "FIELD_ROLE_IDS";
 
     // ข้อความ validation (ใช้กับ ErrorMessage)
     public const string FieldRequired = "FIELD_REQUIRED";
@@ -33,6 +39,7 @@ public static class MessageKeys
     public const string FieldMinItems = "FIELD_MIN_ITEMS";
     public const string FieldMaxItems = "FIELD_MAX_ITEMS";
     public const string FieldRange = "FIELD_RANGE";
+    public const string FieldLengthRange = "FIELD_LENGTH_RANGE";
     public const string FieldCodeFormat = "FIELD_CODE_FORMAT";
     public const string FieldHasEmptyItem = "FIELD_HAS_EMPTY_ITEM";
     public const string FieldInvalidFormat = "FIELD_INVALID_FORMAT";

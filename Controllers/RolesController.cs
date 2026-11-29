@@ -83,13 +83,13 @@ public class RolesController(IRoleService roleService) : ApiController
 
     [HttpDelete("{id:guid}")]
     [ApiErrors(Resource, ErrorCodes.NotFound, ErrorCodes.SystemProtected, ErrorCodes.SuperAdminProtected, ErrorCodes.InUse)]
-    public async Task<ActionResult<ApiResponse<object>>> DeleteRole(Guid id, CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<RoleResponse>>> DeleteRole(Guid id, CancellationToken ct)
     {
-        var status = await roleService.DeleteRoleAsync(id, ct);
+        var result = await roleService.DeleteRoleAsync(id, ct);
 
-        return status switch
+        return result.Status switch
         {
-            DeleteRoleStatus.Deleted => Success<object?>(null, MessageKeys.Deleted, Resource),
+            DeleteRoleStatus.Deleted => Success(result.Role, MessageKeys.Deleted, Resource),
             DeleteRoleStatus.NotFound => FailNotFound(Resource),
             DeleteRoleStatus.SystemRole => FailSystemProtected(Resource),
             DeleteRoleStatus.SuperAdminRole => FailSuperAdminProtected(Resource),

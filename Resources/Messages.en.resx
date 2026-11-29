@@ -3,6 +3,7 @@
   <!-- Resource names, inserted into {0} -->
   <data name="RESOURCE"><value>Resource</value></data>
   <data name="ROLE"><value>Role</value></data>
+  <data name="USER"><value>User</value></data>
 
   <!-- Success -->
   <data name="OK"><value>OK</value></data>
@@ -20,6 +21,7 @@
   <data name="SYSTEM_PROTECTED"><value>{0} is a system item and cannot be changed or deleted</value></data>
   <data name="SUPER_ADMIN_PROTECTED"><value>Super admin {0} cannot be disabled or deleted</value></data>
   <data name="IN_USE"><value>{0} is still in use and cannot be deleted</value></data>
+  <data name="LAST_SUPER_ADMIN"><value>At least one active super admin user is required</value></data>
   <data name="METHOD_NOT_ALLOWED"><value>Method not allowed</value></data>
   <data name="UNSUPPORTED_MEDIA_TYPE"><value>Unsupported media type</value></data>
   <data name="TOO_MANY_REQUESTS"><value>Too many requests, please try again later</value></data>
@@ -27,6 +29,7 @@
 
   <!-- Extra details (description) -->
   <data name="DUPLICATE_VALUES"><value>Duplicate values: {0}</value></data>
+  <data name="NOT_FOUND_VALUES"><value>{0} not found: {1}</value></data>
 
   <!-- Validation: field names and messages -->
   <data name="FIELD_ROLES"><value>Roles</value></data>
@@ -44,7 +47,12 @@
   <data name="FIELD_BODY_REQUIRED"><value>Request body is required</value></data>
   <data name="FIELD_PAGE"><value>Page</value></data>
   <data name="FIELD_QUERY"><value>Search text</value></data>
+  <data name="FIELD_NAME"><value>Name</value></data>
+  <data name="FIELD_EMAIL"><value>Email</value></data>
+  <data name="FIELD_PASSWORD"><value>Password</value></data>
+  <data name="FIELD_ROLE_IDS"><value>Roles</value></data>
   <data name="FIELD_PAGE_SIZE"><value>Page size</value></data>
   <data name="FIELD_RANGE"><value>{0} must be between {1} and {2}</value></data>
+  <data name="FIELD_LENGTH_RANGE"><value>{0} must be {2}–{1} characters</value></data>
   <data name="FIELD_INVALID_VALUE"><value>{0} has an invalid value</value></data>
 </root>

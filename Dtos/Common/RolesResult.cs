@@ -26,3 +26,8 @@ public enum DeleteRoleStatus
     SuperAdminRole,
     HasUsers
 }
+
+// Role = ข้อมูลก่อนลบ (มีเฉพาะเมื่อลบสำเร็จ)
+public record DeleteRoleResult(
+    DeleteRoleStatus Status,
+    RoleResponse? Role = null);

@@ -45,6 +45,7 @@ Update `docs/PROGRESS.md` (what was done, what was decided, what is still open, 
 - DI registration goes in `Extensions/` (`AddAppServices`, `AddDatabase`). `AddOpenApi()`, `AddControllers()` (validation localization and the `400` response) and localization setup are currently still in `Program.cs`.
 - Never edit files in `Data/Migrations/` by hand. Create them with `dotnet ef migrations add`, and review the SQL before `database update`.
 - Use `RandomNumberGenerator` for security codes (OTP, tokens). Never use `Random`.
+- Hash passwords with `IPasswordHasher<User>` (ASP.NET Core Identity `PasswordHasher`, PBKDF2, part of the shared framework, no extra package). Never return `password_hash` or store plain passwords.
 - `dotnet build` and `dotnet test tests/galaxy-api.Tests` must pass before work is considered done. Add or update tests for every API change.
 - Create a folder only when there is code to put in it.
 
