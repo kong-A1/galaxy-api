@@ -1,93 +1,83 @@
+using galaxy_api.Resources;
 using galaxy_api.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using galaxy_api.Dtos.Requests;
 using galaxy_api.Dtos.Responses;
 using galaxy_api.Dtos.Common;
+using galaxy_api.OpenApi;
 namespace galaxy_api.Controllers;
 
-[ApiController]
 [Route("roles")]
-public class RolesController(IRoleService roleService) : ControllerBase
+public class RolesController(IRoleService roleService) : ApiController
 {
+    // ชื่อเรื่องในไฟล์คำแปล
+    private const string Resource = MessageKeys.Role;
+
     [HttpGet]
-    public async Task<ActionResult<List<RoleResponse>>> GetRoles(CancellationToken ct)
+    public async Task<ActionResult<ApiResponse<List<RoleResponse>>>> GetRoles(
+        [FromQuery] PageRequest request, CancellationToken ct)
     {
-        var roles = await roleService.GetRolesAsync(ct);
-        return Ok(roles);
+        var page = await roleService.GetRolesAsync(request, ct);
+        return SuccessPaged(page);
     }
 
     [HttpPost]
-    public async Task<ActionResult<List<RoleResponse>>> CreateRoles(CreateRolesRequest request, CancellationToken ct)
+    [ApiErrors(Resource, ErrorCodes.AlreadyExists)]
+    public async Task<ActionResult<ApiResponse<List<RoleResponse>>>> CreateRoles(CreateRolesRequest request, CancellationToken ct)
     {
         var result = await roleService.CreateRolesAsync(request, ct);
 
         if (result.Created.Count == 0)
         {
-            return Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "Role code already exists",
-                detail: $"Duplicate codes: {string.Join(", ", result.DuplicateCodes)}");
+            return FailAlreadyExists(Resource, result.DuplicateCodes);
         }
 
-        return Created("/roles", result.Created);
+        return SuccessCreated(result.Created, MessageKeys.Created, Resource);
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<RoleResponse>> GetRoleById(Guid id, CancellationToken ct)
+    [ApiErrors(Resource, ErrorCodes.NotFound)]
+    public async Task<ActionResult<ApiResponse<RoleResponse>>> GetRoleById(Guid id, CancellationToken ct)
     {
         var role = await roleService.GetRoleByIdAsync(id, ct);
 
         if (role is null)
         {
-            return Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Role not found");
+            return FailNotFound(Resource);
         }
 
-        return Ok(role);
+        return Success(role);
     }
 
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<RoleResponse>> UpdateRole(Guid id, UpdateRoleRequest request, CancellationToken ct)
+    [ApiErrors(Resource, ErrorCodes.NotFound, ErrorCodes.SystemProtected, ErrorCodes.SuperAdminProtected)]
+    public async Task<ActionResult<ApiResponse<RoleResponse>>> UpdateRole(Guid id, UpdateRoleRequest request, CancellationToken ct)
     {
         var result = await roleService.UpdateRoleAsync(id, request, ct);
 
         return result.Status switch
         {
-            UpdateRoleStatus.Updated => Ok(result.Role),
-            UpdateRoleStatus.NotFound => Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Role not found"),
-            UpdateRoleStatus.SystemRole => Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "Cannot update system role"),
-            UpdateRoleStatus.CannotDisableSuperAdmin => Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "Cannot disable super admin role"),
+            UpdateRoleStatus.Updated => Success(result.Role, MessageKeys.Updated, Resource),
+            UpdateRoleStatus.NotFound => FailNotFound(Resource),
+            UpdateRoleStatus.SystemRole => FailSystemProtected(Resource),
+            UpdateRoleStatus.CannotDisableSuperAdmin => FailSuperAdminProtected(Resource),
             _ => throw new ArgumentOutOfRangeException()
         };
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult> DeleteRole(Guid id, CancellationToken ct)
+    [ApiErrors(Resource, ErrorCodes.NotFound, ErrorCodes.SystemProtected, ErrorCodes.SuperAdminProtected, ErrorCodes.InUse)]
+    public async Task<ActionResult<ApiResponse<object>>> DeleteRole(Guid id, CancellationToken ct)
     {
         var status = await roleService.DeleteRoleAsync(id, ct);
 
         return status switch
         {
-            DeleteRoleStatus.Deleted => NoContent(),
-            DeleteRoleStatus.NotFound => Problem(
-                statusCode: StatusCodes.Status404NotFound,
-                title: "Role not found"),
-            DeleteRoleStatus.SystemRole => Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "Cannot delete system role"),
-            DeleteRoleStatus.SuperAdminRole => Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "Cannot delete super admin role"),
-            DeleteRoleStatus.HasUsers => Problem(
-                statusCode: StatusCodes.Status409Conflict,
-                title: "Cannot delete role that has users"),
+            DeleteRoleStatus.Deleted => Success<object?>(null, MessageKeys.Deleted, Resource),
+            DeleteRoleStatus.NotFound => FailNotFound(Resource),
+            DeleteRoleStatus.SystemRole => FailSystemProtected(Resource),
+            DeleteRoleStatus.SuperAdminRole => FailSuperAdminProtected(Resource),
+            DeleteRoleStatus.HasUsers => FailInUse(Resource),
             _ => throw new ArgumentOutOfRangeException()
         };
     }

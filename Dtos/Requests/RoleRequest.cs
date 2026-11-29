@@ -1,21 +1,28 @@
 using System.ComponentModel.DataAnnotations;
+using galaxy_api.Resources;
+using Microsoft.Extensions.Localization;
 
 namespace galaxy_api.Dtos.Requests;
+
+// ข้อความ (ErrorMessage) และชื่อ field (Display) เป็นชื่อข้อความใน Resources/Messages.*.resx
 
 // ทั้งคำขอ
 public record CreateRolesRequest : IValidatableObject
 {
-    [Required]
-    [MinLength(1, ErrorMessage = "At least 1 role is required")]
-    [MaxLength(50, ErrorMessage = "At most 50 roles per request")]
+    [Display(Name = MessageKeys.FieldRoles)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    [MinLength(1, ErrorMessage = MessageKeys.FieldMinItems)]
+    [MaxLength(50, ErrorMessage = MessageKeys.FieldMaxItems)]
     public List<CreateRoleItem> Roles { get; init; } = [];
 
     public IEnumerable<ValidationResult> Validate(ValidationContext context)
     {
+        var text = context.GetRequiredService<IStringLocalizer<Messages>>();
+
         if (Roles.Any(x => x is null))
         {
             yield return new ValidationResult(
-                "Roles cannot contain null", [nameof(Roles)]);
+                text[MessageKeys.FieldHasEmptyItem, text[MessageKeys.FieldRoles].Value], [nameof(Roles)]);
             yield break;
         }
 
@@ -28,8 +35,7 @@ public record CreateRolesRequest : IValidatableObject
         if (repeated.Count > 0)
         {
             yield return new ValidationResult(
-                $"Repeated codes in request: {string.Join(", ", repeated)}",
-                [nameof(Roles)]);
+                text[MessageKeys.DuplicateValues, string.Join(", ", repeated)], [nameof(Roles)]);
         }
     }
 }
@@ -37,29 +43,34 @@ public record CreateRolesRequest : IValidatableObject
 // หนึ่งรายการในลิสต์
 public record CreateRoleItem
 {
-    [Required]
-    [StringLength(20)]
-    [RegularExpression("^[a-z0-9_]+$",
-        ErrorMessage = "Code can only contain a-z, 0-9 and _")]
+    [Display(Name = MessageKeys.FieldCode)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    [StringLength(20, ErrorMessage = MessageKeys.FieldMaxLength)]
+    [RegularExpression("^[a-z0-9_]+$", ErrorMessage = MessageKeys.FieldCodeFormat)]
     public string Code { get; init; } = "";
 
-    [Required]
-    [StringLength(50)]
+    [Display(Name = MessageKeys.FieldNameTh)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    [StringLength(50, ErrorMessage = MessageKeys.FieldMaxLength)]
     public string NameTh { get; init; } = "";
 
-    [StringLength(50)]
+    [Display(Name = MessageKeys.FieldNameEn)]
+    [StringLength(50, ErrorMessage = MessageKeys.FieldMaxLength)]
     public string? NameEn { get; init; }
 }
 
 public record UpdateRoleRequest
 {
-    [Required]
-    [StringLength(50)]
+    [Display(Name = MessageKeys.FieldNameTh)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    [StringLength(50, ErrorMessage = MessageKeys.FieldMaxLength)]
     public string NameTh { get; init; } = "";
 
-    [StringLength(50)]
+    [Display(Name = MessageKeys.FieldNameEn)]
+    [StringLength(50, ErrorMessage = MessageKeys.FieldMaxLength)]
     public string? NameEn { get; init; }
 
-    [Required]
+    [Display(Name = MessageKeys.FieldIsActive)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
     public bool? IsActive { get; init; }
 }

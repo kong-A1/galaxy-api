@@ -6,9 +6,10 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Current status
 
-- PRs #1–#10 are merged.
-- Branch `feat/delete-role` adds `DELETE /roles/{id}` and changes the update rule violations to `409`. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
-- **Next task:** error handling (`IExceptionHandler` + `ProblemDetails`); see the remaining work list.
+- PRs #1–#11 are merged.
+- Branch `feat/error-handling` reshapes the Role API responses, adds error codes, Thai/English messages, paging, central error handling and Swagger error examples. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- An earlier attempt with `Result<T>` was dropped at the user's request because it was hard to follow. It is kept only on the local machine (branch `backup/error-handling-refactor` and a git stash) and is not used.
+- **Next task:** set up the test layout and start writing tests (remaining work, item 1).
 
 ## Decisions (current)
 
@@ -30,8 +31,16 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - The create request accepts only `code`, `nameTh` and `nameEn`. `isActive` and `isSuperAdmin` were removed for now ("option A"). Do not let callers set `is_super_admin` or `is_system`.
 - **Updating a role (`PUT /roles/{id}`):** the request replaces `nameTh`, `nameEn` and `isActive`. `nameTh` and `isActive` are required (`isActive` is `bool?` with `[Required]`, so leaving it out is a `400` instead of disabling the role). Leaving out `nameEn` clears it. `code`, `isSuperAdmin` and `isSystem` cannot be changed. A system role cannot be edited, and a super admin role cannot be disabled. This second rule is a simple safeguard until user management exists; it does not yet guarantee that an active super admin **user** exists.
   - Status codes: `200` updated, `404` not found, `409` for both rule violations.
+- **API responses** (decided 2026-11-29, built):
+  - Success `{ status, message, description?, data, meta? }`; errors `{ status, code, message, description?, errors?, traceId }`. `ProblemDetails` is no longer returned.
+  - `code` values are shared by all topics (for example `NOT_FOUND`), and the message names the topic ("ไม่พบบทบาท" / "Role not found"), following common public API practice. Codes: `BAD_REQUEST`, `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `ALREADY_EXISTS`, `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, `IN_USE`, `UNSUPPORTED_MEDIA_TYPE`, `TOO_MANY_REQUESTS`, `INTERNAL_ERROR`.
+  - Language by `Accept-Language`: `th` (default, also used for unsupported languages) or `en`. Success and error messages, validation messages and field names are all translated. Swagger has a language selector.
+  - `DELETE` returns `200` with `data: null` (no longer `204`). `POST` returns `201`.
+  - `GET /roles` is paged: `page` (default 1, 1–100000) and `pageSize` (default 10, 1–100); `meta` is `{ page, pageSize, total }`, where `total` counts all roles.
+  - `500` does not reveal exception details, even in Development; the full exception is logged with the `traceId`.
+  - Services still return enums; `Result<T>`, repositories, MediatR and base services are not used.
 - **Role business-rule failures return `409`** (decided 2026-11-29): the request is valid but conflicts with the state of the data. `400` is for request validation errors.
-- **Deleting a role (`DELETE /roles/{id}`):** soft delete through the interceptor; returns `204`. A missing or already deleted role returns `404`. System roles, super admin roles, and roles still assigned to a user who is not soft deleted return `409`. Rows in `user_roles` and `permission_role` are kept. Do not use `ExecuteDeleteAsync`, which bypasses the interceptor. The check for assigned users and the delete are separate steps, so a user assigned at the same moment is not guarded against; revisit when the role assignment API is built.
+- **Deleting a role (`DELETE /roles/{id}`):** soft delete through the interceptor; returns `200` with `data: null`. A missing or already deleted role returns `404`. System roles, super admin roles, and roles still assigned to a user who is not soft deleted return `409`. Rows in `user_roles` and `permission_role` are kept. Do not use `ExecuteDeleteAsync`, which bypasses the interceptor. The check for assigned users and the delete are separate steps, so a user assigned at the same moment is not guarded against; revisit when the role assignment API is built.
 - Role codes accept only `a-z`, `0-9` and `_` (enforced by the API, not by the database). The design spreadsheet still shows an uppercase example (`ADMIN`).
 - DTOs may be grouped by topic in one file (for example, all role request classes in `Dtos/Requests/RoleRequest.cs`).
 - All columns have database comments through `HasComment()`. Making this a rule for new columns was proposed but not confirmed.
@@ -50,7 +59,8 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Get one role, `GET /roles/{id}` (merged in PR #8)
 - Two-language names in code and database (merged in PR #9); `dotnet build` passes with no warnings.
 - Update a role, `PUT /roles/{id}` (merged in PR #10)
-- Delete a role, `DELETE /roles/{id}`
+- Delete a role, `DELETE /roles/{id}` (merged in PR #11)
+- Response shape, error codes, Thai/English messages, paging, central `500` and empty-body error handling, Swagger error examples (branch `feat/error-handling`)
 - Column comments on all tables (now part of `Initial`)
 
 ## Tested / not tested
@@ -64,6 +74,8 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - `galaxy_dev` currently has the test roles `admin`, `staff` and `superadmin`; `test` was soft deleted during delete testing. `superadmin` has `is_super_admin = true` and `is_system = true`; the API only reads these columns, so they were changed directly in the database.
 - `PUT /roles/{id}`: on 2026-11-29 the user tested these cases in Swagger and reported that all passed: update names; omit `nameEn`; omit `isActive`; unknown id; edit a system role; disable a super admin. The individual responses were not reviewed by the assistant. An earlier `200` on the system role case happened while `is_system` had been set to `false` in the database.
 - `DELETE /roles/{id}`: on 2026-11-29 the user ran the test steps and reported that they passed. The assistant confirmed afterwards that the running API exposes `DELETE`, the `test` role is gone from `GET /roles`, `GET /roles/{id}` for it returns `404`, and `superadmin` still exists. The assistant did not see the individual responses or the database row, and it was not stated whether deleting a super admin role that is not a system role was tried.
+- `feat/error-handling`, checked on 2026-11-29 against `galaxy_dev` over HTTP in both languages: list with paging and `meta`, invalid `page`/`pageSize`, get by id, `404`, validation `400` (missing fields, too long, wrong code format, empty list, null item, repeated codes, bad JSON, wrong type, no body), `409` duplicate code and system role on update and delete, unknown URL `404`, `405`, `415`, and `500` (by pointing the app at an unreachable database for the test only). With test roles `test_refactor_a` and `test_refactor_b`: create (`201`, names trimmed, blank `nameEn` saved as `null`), update (`200`), clearing `nameEn`, delete (`200`, soft delete confirmed by the SQL `UPDATE ... deleted_at`), delete again and get after delete (`404`). The two test roles remain soft deleted in `galaxy_dev`.
+- **Not tested:** `SUPER_ADMIN_PROTECTED` and `IN_USE`, which need data changed directly in the database. The Swagger page was checked through the OpenAPI document, not viewed in a browser.
 - Earlier HTTP results were recorded when the field was `name`.
 - **All results below were recorded on the database before it was recreated.**
 - `GET /roles/{id}` was verified against `galaxy_dev`: both existing ids return `200`, an unknown id returns `404`, and a non-GUID value returns `404`. A soft-deleted role has not been tested.
@@ -74,19 +86,21 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Remaining work (proposed order)
 
-1. Test creating a role without `nameEn` with `POST /roles`.
-2. ~~Update and delete a role~~ (done). The create response `Location` header still points to `/roles`.
-3. Error handling (`IExceptionHandler` + `ProblemDetails`)
-4. Set up the test layout and start writing tests (use real PostgreSQL, not the EF in-memory provider)
-5. Seed data: system user, permissions, roles
-6. Authentication (JWT access token + refresh token stored as a hash) and permission checks, then remove the Development-only condition around `MapControllers()`
-7. Per-customer deployment steps (config, migrations, CI/CD)
-8. Later: other CRUD, background jobs, integrations, point and tier engine, data migration and cutover
+1. Set up the test layout and start writing tests (use real PostgreSQL, not the EF in-memory provider). Include a test that every name in `ErrorCodes` and `MessageKeys` exists in both `.resx` files.
+2. Seed data: system user, permissions, roles
+3. Authentication (JWT access token + refresh token stored as a hash) and permission checks, then remove the Development-only condition around `MapControllers()`. Add `Fail*` methods for specific `401` causes (for example an expired token).
+4. Per-customer deployment steps (config, migrations, CI/CD)
+5. Later: other CRUD, background jobs, integrations, point and tier engine, data migration and cutover
 
 **Waiting for the user to confirm:** a note from an earlier session (October 2026) gives the order Database → Auth → User/Role/Permission → connect CMS → Test/CI/CD → Deploy → LINE. That **puts Auth before the Role API**, unlike the list above, which starts with the Role API. Which one to follow has not been discussed.
 
 ## Open items
 
+- The `traceId` expression is repeated in 4 places (`ApiController`, `Program.cs`, both files in `ExceptionHandlers/`).
+- `RoleService` read queries now select every column and map in memory (through a `ToResponse` helper), because EF cannot translate the helper. Fine for `roles`; revisit for large tables.
+- Swagger shows `200` for `POST /roles` although it returns `201`. Swagger `400` examples show only the first field rule and do not go inside lists.
+- `[ApiErrors]` on each endpoint must be kept in sync with the errors the code returns.
+- The create response has no `Location` header any more.
 - `galaxy-api.http` still calls the removed `/weatherforecast` endpoint.
 - Should `master_menus.route` be unique?
 - Index on `users.is_active`
