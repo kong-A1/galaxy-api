@@ -29,6 +29,10 @@ public class RoleService(AppDbContext db) : IRoleService
         return new PagedResult<RoleResponse>(items, new PageMeta(request.Page, request.PageSize, total));
     }
 
+    // ทีละรายการ: ใช้ขั้นตอนเดียวกับแบบหลายรายการ
+    public Task<CreateRolesResult> CreateRoleAsync(CreateRoleItem request, CancellationToken ct) =>
+        CreateRolesAsync(new CreateRolesRequest { Roles = [request] }, ct);
+
     public async Task<CreateRolesResult> CreateRolesAsync(CreateRolesRequest request, CancellationToken ct)
     {
         var roles = request.Roles

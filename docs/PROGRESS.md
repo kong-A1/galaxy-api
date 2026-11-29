@@ -6,8 +6,9 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Current status
 
-- PRs #1–#11 are merged.
-- Branch `feat/error-handling` reshapes the Role API responses, adds error codes, Thai/English messages, paging, central error handling and Swagger error examples. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- PRs #1–#12 are merged.
+- Branch `feat/create-single-role`: `POST /roles` now creates one role, and batch creation moved to `POST /roles/batch`. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- Next after that: search for roles, `GET /roles?q=...&isActive=...` (branch to be created).
 - An earlier attempt with `Result<T>` was dropped at the user's request because it was hard to follow. It is kept only on the local machine (branch `backup/error-handling-refactor` and a git stash) and is not used.
 - **Next task:** set up the test layout and start writing tests (remaining work, item 1).
 
@@ -20,14 +21,14 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
   - The Control DB idea and using `tenant_id` in the JWT to choose a database are **cancelled**.
 - Structure is Controller + Service + DTO, following the conventions in `CLAUDE.md`.
 - The `src/` and `tests/` layout is **postponed until testing starts**. It must be set up before creating a test project, because the `.csproj` is at the repo root.
-- **Route style (all topics):** URLs use nouns and the HTTP method states the action: `GET /roles`, `POST /roles`, later `GET`/`PUT`/`DELETE /roles/{id}`. No `list` or `create` words in URLs. `POST /roles` takes a list (`{ "roles": [...] }`); to create one role, send one item.
+- **Route style (all topics):** URLs use nouns and the HTTP method states the action: `GET /roles`, `POST /roles`, `GET`/`PUT`/`DELETE /roles/{id}`. No `list` or `create` words in URLs. `POST /roles` creates **one** item; creating several at once uses `POST /roles/batch` with `{ "roles": [...] }` (changed 2026-11-29 at the user's request; batch used to be `POST /roles`).
 - Single items are looked up by `id` (`/roles/{id}`), not by `code`. The user considered `code` and chose `id` because the URL stays stable and codes can be reused after a soft delete. Neither replaces permission checks.
 - **Names in two languages:** `roles` and `permissions` have `name_th` (required) and `name_en` (optional). The role API fields are `nameTh` and `nameEn`; a blank `nameEn` is saved as `null`. There is no permission API yet.
   - On 2026-11-29 all earlier migrations were **squashed** so that database column order matches the design spreadsheet (a column added later always goes to the end of a PostgreSQL table). This was acceptable only because there is no production database. The migrations are now `Initial` and `AddUsersEmailLowerIndex`.
   - `AddUsersEmailLowerIndex` holds hand-written SQL for the unique `lower(email)` index, which EF cannot generate. The user approved this exception to the "never edit migrations by hand" rule. **Keep this SQL if migrations are ever regenerated.**
   - Do not squash again once any real database exists. Another machine with the old history must drop and recreate its database.
   - `master_menus` already has both columns, with `name_en` currently required. Whether it should become optional has not been decided.
-- Batch creation is all or nothing: 1–50 roles per request, no repeated codes within a request, and a code that already exists returns `409` listing the duplicates.
+- Batch creation (`POST /roles/batch`) is all or nothing. Single creation uses the same rules and the same service code: 1–50 roles per request, no repeated codes within a request, and a code that already exists returns `409` listing the duplicates.
 - The create request accepts only `code`, `nameTh` and `nameEn`. `isActive` and `isSuperAdmin` were removed for now ("option A"). Do not let callers set `is_super_admin` or `is_system`.
 - **Updating a role (`PUT /roles/{id}`):** the request replaces `nameTh`, `nameEn` and `isActive`. `nameTh` and `isActive` are required (`isActive` is `bool?` with `[Required]`, so leaving it out is a `400` instead of disabling the role). Leaving out `nameEn` clears it. `code`, `isSuperAdmin` and `isSystem` cannot be changed. A system role cannot be edited, and a super admin role cannot be disabled. This second rule is a simple safeguard until user management exists; it does not yet guarantee that an active super admin **user** exists.
   - Status codes: `200` updated, `404` not found, `409` for both rule violations.
@@ -75,6 +76,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - `PUT /roles/{id}`: on 2026-11-29 the user tested these cases in Swagger and reported that all passed: update names; omit `nameEn`; omit `isActive`; unknown id; edit a system role; disable a super admin. The individual responses were not reviewed by the assistant. An earlier `200` on the system role case happened while `is_system` had been set to `false` in the database.
 - `DELETE /roles/{id}`: on 2026-11-29 the user ran the test steps and reported that they passed. The assistant confirmed afterwards that the running API exposes `DELETE`, the `test` role is gone from `GET /roles`, `GET /roles/{id}` for it returns `404`, and `superadmin` still exists. The assistant did not see the individual responses or the database row, and it was not stated whether deleting a super admin role that is not a system role was tried.
 - `feat/error-handling`, checked on 2026-11-29 against `galaxy_dev` over HTTP in both languages: list with paging and `meta`, invalid `page`/`pageSize`, get by id, `404`, validation `400` (missing fields, too long, wrong code format, empty list, null item, repeated codes, bad JSON, wrong type, no body), `409` duplicate code and system role on update and delete, unknown URL `404`, `405`, `415`, and `500` (by pointing the app at an unreachable database for the test only). With test roles `test_refactor_a` and `test_refactor_b`: create (`201`, names trimmed, blank `nameEn` saved as `null`), update (`200`), clearing `nameEn`, delete (`200`, soft delete confirmed by the SQL `UPDATE ... deleted_at`), delete again and get after delete (`404`). The two test roles remain soft deleted in `galaxy_dev`.
+- `feat/create-single-role`, checked on 2026-11-29 against `galaxy_dev`: `POST /roles` creates one role (`201`, names trimmed, missing `nameEn` is `null`), a duplicate code returns `409`, the old list body returns `400`; `POST /roles/batch` creates two roles and still returns `409`/`400` as before. The four test roles (`test_single`, `test_single_b`, `test_batch_a`, `test_batch_b`) were soft deleted afterwards.
 - **Not tested:** `SUPER_ADMIN_PROTECTED` and `IN_USE`, which need data changed directly in the database. The Swagger page was checked through the OpenAPI document, not viewed in a browser.
 - Earlier HTTP results were recorded when the field was `name`.
 - **All results below were recorded on the database before it was recreated.**

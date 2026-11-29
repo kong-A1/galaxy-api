@@ -7,6 +7,7 @@ namespace galaxy_api.Interfaces;
 public interface IRoleService
 {
     Task<PagedResult<RoleResponse>> GetRolesAsync(PageRequest request, CancellationToken ct);
+    Task<CreateRolesResult> CreateRoleAsync(CreateRoleItem request, CancellationToken ct);
     Task<CreateRolesResult> CreateRolesAsync(CreateRolesRequest request, CancellationToken ct);
     Task<RoleResponse?> GetRoleByIdAsync(Guid id, CancellationToken ct);
     Task<UpdateRoleResult> UpdateRoleAsync(Guid id, UpdateRoleRequest request, CancellationToken ct);
