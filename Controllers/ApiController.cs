@@ -54,6 +54,14 @@ public abstract class ApiController : ControllerBase
     protected ObjectResult FailValidation(IDictionary<string, string[]> errors) =>
         Fail(StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed, errors: errors);
 
+    // ค่าใน field อ้างถึงข้อมูลที่ไม่มีอยู่ เช่น roleIds ที่ไม่พบ
+    // ได้ errors: { field: ["ไม่พบบทบาท: id1, id2"] }
+    protected ObjectResult FailNotFoundValues(string field, string resource, IEnumerable<object> values) =>
+        FailValidation(new Dictionary<string, string[]>
+        {
+            [field] = [Text[MessageKeys.NotFoundValues, Text[resource].Value, string.Join(", ", values)].Value]
+        });
+
     // 401
     protected ObjectResult FailUnauthorized() =>
         Fail(StatusCodes.Status401Unauthorized, ErrorCodes.Unauthorized);
@@ -79,6 +87,9 @@ public abstract class ApiController : ControllerBase
 
     protected ObjectResult FailInUse(string resource) =>
         Fail(StatusCodes.Status409Conflict, ErrorCodes.InUse, resource);
+
+    protected ObjectResult FailLastSuperAdmin(string resource) =>
+        Fail(StatusCodes.Status409Conflict, ErrorCodes.LastSuperAdmin, resource);
 
     // 429
     protected ObjectResult FailTooManyRequests() =>

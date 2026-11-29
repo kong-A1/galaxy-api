@@ -6,8 +6,8 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Current status
 
-- PRs #1–#15 are merged.
-- Branch `feat/seed-data` adds the seed command. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- PRs #1–#16 are merged.
+- Branch `feat/users-api` adds the User API and makes both `DELETE` endpoints return the deleted item. A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
 - An earlier attempt with `Result<T>` was dropped at the user's request because it was hard to follow. It is kept only on the local machine (branch `backup/error-handling-refactor` and a git stash) and is not used.
 - **Next task:** authentication (remaining work, item 3).
 
@@ -36,17 +36,23 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
   - Success `{ status, message, description?, data, meta? }`; errors `{ status, code, message, description?, errors?, traceId }`. `ProblemDetails` is no longer returned.
   - `code` values are shared by all topics (for example `NOT_FOUND`), and the message names the topic ("ไม่พบบทบาท" / "Role not found"), following common public API practice. Codes: `BAD_REQUEST`, `VALIDATION_FAILED`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `METHOD_NOT_ALLOWED`, `ALREADY_EXISTS`, `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, `IN_USE`, `UNSUPPORTED_MEDIA_TYPE`, `TOO_MANY_REQUESTS`, `INTERNAL_ERROR`.
   - Language by `Accept-Language`: `th` (default, also used for unsupported languages) or `en`. Success and error messages, validation messages and field names are all translated. Swagger has a language selector.
-  - `DELETE` returns `200` with `data: null` (no longer `204`). `POST` returns `201`.
+  - `DELETE` returns `200` with `data` = the deleted item as it was before deletion (no longer `204`; changed from `data: null` on 2026-11-29 at the user's request). `POST` returns `201`.
   - `GET /roles` is paged: `page` (default 1, 1–100000) and `pageSize` (default 10, 1–100); `meta` is `{ page, pageSize, total }`, where `total` counts all roles.
   - `500` does not reveal exception details, even in Development; the full exception is logged with the `traceId`.
   - Services still return enums; `Result<T>`, repositories, MediatR and base services are not used.
 - **Role business-rule failures return `409`** (decided 2026-11-29): the request is valid but conflicts with the state of the data. `400` is for request validation errors.
-- **Deleting a role (`DELETE /roles/{id}`):** soft delete through the interceptor; returns `200` with `data: null`. A missing or already deleted role returns `404`. System roles, super admin roles, and roles still assigned to a user who is not soft deleted return `409`. Rows in `user_roles` and `permission_role` are kept. Do not use `ExecuteDeleteAsync`, which bypasses the interceptor. The check for assigned users and the delete are separate steps, so a user assigned at the same moment is not guarded against; revisit when the role assignment API is built.
+- **Deleting a role (`DELETE /roles/{id}`):** soft delete through the interceptor; returns `200` with the deleted role in `data`. A missing or already deleted role returns `404`. System roles, super admin roles, and roles still assigned to a user who is not soft deleted return `409`. Rows in `user_roles` and `permission_role` are kept. Do not use `ExecuteDeleteAsync`, which bypasses the interceptor. The check for assigned users and the delete are separate steps, so a user assigned at the same moment is not guarded against; revisit when the role assignment API is built.
 - Role codes accept only `a-z`, `0-9` and `_` (enforced by the API, not by the database). The design spreadsheet still shows an uppercase example (`ADMIN`).
 - DTOs may be grouped by topic in one file (for example, all role request classes in `Dtos/Requests/RoleRequest.cs`).
 - All columns have database comments through `HasComment()`. Making this a rule for new columns was proposed but not confirmed.
 - A user can have several roles, and permissions are combined (union). `is_super_admin` skips permission checks, and at least one active super admin must always exist. Roles with `is_system` cannot be edited or deleted from the UI.
 - Menus: a menu is visible if the user has at least one of its linked permissions. A menu with no linked permission is visible to super admins only. Maximum depth is 2.
+- **User API** (decided 2026-11-29, built): `GET /users?q=&isActive=&page=&pageSize=` (q on name and email), `GET /users/{id}`, `POST /users`, `PUT /users/{id}`, `DELETE /users/{id}` (soft delete, returns the deleted user in `data`).
+  - `POST` takes `name`, `email`, `password` (8–128 characters) and `roleIds`; the user is created active with `mustChangePassword = true`. Passwords are hashed with ASP.NET Core Identity `PasswordHasher` (PBKDF2). `PUT` replaces `name`, `email`, `isActive` and the full `roleIds` set; it cannot change the password. Rows in `user_roles` for roles that are already deleted are left untouched.
+  - Responses never contain `password_hash`. Each user includes its roles that are not deleted (`id`, `code`, `nameTh`, `nameEn`, `isActive`, `isSuperAdmin`).
+  - Emails are trimmed and unique ignoring letter case among users that are not deleted (`ux_users_email_lower`); a duplicate returns `409 ALREADY_EXISTS`. Unknown or deleted role ids return `400 VALIDATION_FAILED` with `errors.RoleIds` ("ไม่พบบทบาท: id").
+  - The system user is invisible to the API: not listed and `404` on get, update and delete. Its email cannot be reused.
+  - **At least one active super admin user must remain:** disabling, deleting or removing the super admin role from the last one returns `409 LAST_SUPER_ADMIN`. An active super admin user is a user that is active, not deleted, not the system user, and holds an active super admin role that is not deleted. Two requests at the same moment are not guarded against.
 - **Seed data** (decided 2026-11-29, built): `dotnet run -- seed` (or `dotnet galaxy-api.dll seed` after deploy) runs after `dotnet ef database update` and adds only missing rows; ids come from the database. The user chose this over `HasData` because they wanted generated ids.
   - System user: email `system@galaxy.local`, name `System`, `is_active = false`, `password_hash = "!"` (never a valid hash). It has **no fixed UUID**; code that needs it must look it up by email. (An earlier note said it would have a fixed UUID; that is replaced.)
   - Role `superadmin`: `is_super_admin` and `is_system` true, created by the system user. If a role with that code already exists it is left as is.
@@ -93,6 +99,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Not tested: deleting a user that has related data against a real database, and `*_by` values with a real user.
 - **Automated tests** (`dotnet test tests/galaxy-api.Tests`, 56 tests including 4 for the seed command, all passing on 2026-11-29, also when run twice in a row): every `ErrorCodes`/`MessageKeys` name has a Thai and English translation and no translation is unused; Role API over HTTP against `galaxy_test`: list, paging, search and filter (including `_` and `%` literal), invalid query, create (trim, blank `nameEn`, ignored `isSuperAdmin`/`isSystem`, duplicate, reuse of a soft-deleted code, validation, English messages), batch (all created, all or nothing, validation), get by id, update (including `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, renaming a super admin role), delete (soft delete checked in the database, `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, `IN_USE`, user already soft deleted), unknown URL, `405`, `415`. `galaxy_dev` was not changed by the tests. The safety check refusing a database not ending in `_test` was confirmed.
 - Seed on `galaxy_dev` (2026-11-29): the first run created the system user and the 4 permissions and kept the existing `superadmin` role; the second run created nothing. The existing `superadmin` role was created by hand earlier, so its `created_by` is empty.
+- `feat/users-api` (2026-11-29): `dotnet test` 82 tests pass, including 26 User API tests (create, hashing verified with the hasher, email case and reuse after delete, system user email, unknown and deleted roles, validation, list hiding the system user with search, filter and paging, deleted roles hidden, update with role replacement, own email, another user's email, system user `404`, missing `isActive`, the three `LAST_SUPER_ADMIN` cases and the allowed case, soft delete, and a deleted user no longer blocking role delete). On `galaxy_dev` only read-only calls were made.
 - Not covered by tests: `500` (checked manually earlier), Swagger output.
 
 ## Remaining work (proposed order)
@@ -113,6 +120,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - `[ApiErrors]` on each endpoint must be kept in sync with the errors the code returns.
 - The create response has no `Location` header any more.
 - `is_active` on `users`, `roles` and `permissions` now uses `HasSentinel(true)`, which fixes a hidden bug: inserting a row with `is_active = false` used to store `true`. Other boolean columns with a `false` default are not affected.
+- No endpoint to change or reset a password yet; it comes with authentication.
 - `galaxy-api.http` still calls the removed `/weatherforecast` endpoint.
 - Should `master_menus.route` be unique?
 - Index on `users.is_active`

@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Identity;
+using galaxy_api.Entities;
 using galaxy_api.Data.Seed;
 using galaxy_api.Data;
 using galaxy_api.Data.Interceptors;
@@ -13,6 +15,10 @@ public static class ServiceCollectionExtensions
     {
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IUserService, UserService>();
+
+        // hash รหัสผ่านด้วย PasswordHasher ของ ASP.NET Core Identity (PBKDF2)
+        services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
         return services;
     }

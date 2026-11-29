@@ -133,25 +133,25 @@ public class RoleService(AppDbContext db) : IRoleService
             ToResponse(role));
     }
 
-    public async Task<DeleteRoleStatus> DeleteRoleAsync(Guid id, CancellationToken ct)
+    public async Task<DeleteRoleResult> DeleteRoleAsync(Guid id, CancellationToken ct)
     {
         // 1. หา role
         var role = await FindRoleAsync(id, ct);
 
         if (role is null)
         {
-            return DeleteRoleStatus.NotFound;
+            return new DeleteRoleResult(DeleteRoleStatus.NotFound);
         }
 
         // 2. ตรวจกติกา
         if (role.IsSystem)
         {
-            return DeleteRoleStatus.SystemRole;
+            return new DeleteRoleResult(DeleteRoleStatus.SystemRole);
         }
 
         if (role.IsSuperAdmin)
         {
-            return DeleteRoleStatus.SuperAdminRole;
+            return new DeleteRoleResult(DeleteRoleStatus.SuperAdminRole);
         }
 
         var hasUsers = await db.UserRoles.AnyAsync(
@@ -160,14 +160,14 @@ public class RoleService(AppDbContext db) : IRoleService
 
         if (hasUsers)
         {
-            return DeleteRoleStatus.HasUsers;
+            return new DeleteRoleResult(DeleteRoleStatus.HasUsers);
         }
 
         // 3. ลบ (interceptor เปลี่ยนเป็น soft delete)
         db.Roles.Remove(role);
         await db.SaveChangesAsync(ct);
 
-        return DeleteRoleStatus.Deleted;
+        return new DeleteRoleResult(DeleteRoleStatus.Deleted, ToResponse(role));
     }
 
     // หา role เพื่อแก้หรือลบ (ติดตามการแก้ไข เพื่อให้ SaveChanges บันทึกได้)

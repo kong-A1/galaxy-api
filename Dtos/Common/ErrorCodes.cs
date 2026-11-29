@@ -12,6 +12,7 @@ public static class ErrorCodes
     public const string SystemProtected = "SYSTEM_PROTECTED";
     public const string SuperAdminProtected = "SUPER_ADMIN_PROTECTED";
     public const string InUse = "IN_USE";
+    public const string LastSuperAdmin = "LAST_SUPER_ADMIN";
     public const string MethodNotAllowed = "METHOD_NOT_ALLOWED";
     public const string UnsupportedMediaType = "UNSUPPORTED_MEDIA_TYPE";
     public const string TooManyRequests = "TOO_MANY_REQUESTS";
@@ -23,7 +24,7 @@ public static class ErrorCodes
         Unauthorized => StatusCodes.Status401Unauthorized,
         Forbidden => StatusCodes.Status403Forbidden,
         NotFound => StatusCodes.Status404NotFound,
-        AlreadyExists or SystemProtected or SuperAdminProtected or InUse => StatusCodes.Status409Conflict,
+        AlreadyExists or SystemProtected or SuperAdminProtected or InUse or LastSuperAdmin => StatusCodes.Status409Conflict,
         MethodNotAllowed => StatusCodes.Status405MethodNotAllowed,
         UnsupportedMediaType => StatusCodes.Status415UnsupportedMediaType,
         TooManyRequests => StatusCodes.Status429TooManyRequests,

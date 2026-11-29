@@ -3,6 +3,7 @@
   <!-- ชื่อเรื่อง ใช้ใส่ใน {0} -->
   <data name="RESOURCE"><value>ข้อมูล</value></data>
   <data name="ROLE"><value>บทบาท</value></data>
+  <data name="USER"><value>ผู้ใช้</value></data>
 
   <!-- สำเร็จ -->
   <data name="OK"><value>สำเร็จ</value></data>
@@ -20,6 +21,7 @@
   <data name="SYSTEM_PROTECTED"><value>{0}ของระบบ แก้ไขหรือลบไม่ได้</value></data>
   <data name="SUPER_ADMIN_PROTECTED"><value>{0}ผู้ดูแลสูงสุด ปิดใช้งานหรือลบไม่ได้</value></data>
   <data name="IN_USE"><value>ลบ{0}ไม่ได้ เพราะยังมีการใช้งานอยู่</value></data>
+  <data name="LAST_SUPER_ADMIN"><value>ต้องมีผู้ใช้ที่เป็นผู้ดูแลสูงสุดและใช้งานได้อย่างน้อย 1 คน</value></data>
   <data name="METHOD_NOT_ALLOWED"><value>ไม่รองรับการเรียกแบบนี้</value></data>
   <data name="UNSUPPORTED_MEDIA_TYPE"><value>ไม่รองรับรูปแบบข้อมูลที่ส่งมา</value></data>
   <data name="TOO_MANY_REQUESTS"><value>เรียกใช้บ่อยเกินไป กรุณาลองใหม่ภายหลัง</value></data>
@@ -27,6 +29,7 @@
 
   <!-- รายละเอียดเพิ่มเติม (description) -->
   <data name="DUPLICATE_VALUES"><value>ค่าที่ซ้ำ: {0}</value></data>
+  <data name="NOT_FOUND_VALUES"><value>ไม่พบ{0}: {1}</value></data>
 
   <!-- validation: ชื่อ field และข้อความ -->
   <data name="FIELD_ROLES"><value>รายการบทบาท</value></data>
@@ -44,7 +47,12 @@
   <data name="FIELD_BODY_REQUIRED"><value>กรุณาส่งข้อมูล</value></data>
   <data name="FIELD_PAGE"><value>หน้า</value></data>
   <data name="FIELD_QUERY"><value>คำค้นหา</value></data>
+  <data name="FIELD_NAME"><value>ชื่อ</value></data>
+  <data name="FIELD_EMAIL"><value>อีเมล</value></data>
+  <data name="FIELD_PASSWORD"><value>รหัสผ่าน</value></data>
+  <data name="FIELD_ROLE_IDS"><value>บทบาท</value></data>
   <data name="FIELD_PAGE_SIZE"><value>จำนวนต่อหน้า</value></data>
   <data name="FIELD_RANGE"><value>{0}ต้องอยู่ระหว่าง {1} ถึง {2}</value></data>
+  <data name="FIELD_LENGTH_RANGE"><value>{0}ต้องมี {2}–{1} ตัวอักษร</value></data>
   <data name="FIELD_INVALID_VALUE"><value>{0}มีรูปแบบไม่ถูกต้อง</value></data>
 </root>
