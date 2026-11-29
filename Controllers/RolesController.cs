@@ -15,7 +15,7 @@ public class RolesController(IRoleService roleService) : ApiController
 
     [HttpGet]
     public async Task<ActionResult<ApiResponse<List<RoleResponse>>>> GetRoles(
-        [FromQuery] PageRequest request, CancellationToken ct)
+        [FromQuery] RoleListRequest request, CancellationToken ct)
     {
         var page = await roleService.GetRolesAsync(request, ct);
         return SuccessPaged(page);

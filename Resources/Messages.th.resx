@@ -43,6 +43,7 @@
   <data name="FIELD_INVALID_FORMAT"><value>รูปแบบข้อมูลไม่ถูกต้อง</value></data>
   <data name="FIELD_BODY_REQUIRED"><value>กรุณาส่งข้อมูล</value></data>
   <data name="FIELD_PAGE"><value>หน้า</value></data>
+  <data name="FIELD_QUERY"><value>คำค้นหา</value></data>
   <data name="FIELD_PAGE_SIZE"><value>จำนวนต่อหน้า</value></data>
   <data name="FIELD_RANGE"><value>{0}ต้องอยู่ระหว่าง {1} ถึง {2}</value></data>
   <data name="FIELD_INVALID_VALUE"><value>{0}มีรูปแบบไม่ถูกต้อง</value></data>

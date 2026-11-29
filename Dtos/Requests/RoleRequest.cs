@@ -74,3 +74,16 @@ public record UpdateRoleRequest
     [Required(ErrorMessage = MessageKeys.FieldRequired)]
     public bool? IsActive { get; init; }
 }
+
+// ค้นหาและแบ่งหน้า เช่น ?q=ขาย&isActive=true&page=1&pageSize=10
+public record RoleListRequest : PageRequest
+{
+    // คำค้นหา: หาใน code, nameTh, nameEn (ส่วนใดก็ได้ ไม่สนตัวพิมพ์เล็กใหญ่)
+    [Display(Name = MessageKeys.FieldQuery)]
+    [StringLength(50, ErrorMessage = MessageKeys.FieldMaxLength)]
+    public string? Q { get; init; }
+
+    // ไม่ส่ง = ทั้งหมด
+    [Display(Name = MessageKeys.FieldIsActive)]
+    public bool? IsActive { get; init; }
+}

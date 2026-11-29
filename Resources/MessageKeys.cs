@@ -25,6 +25,7 @@ public static class MessageKeys
     public const string FieldIsActive = "FIELD_IS_ACTIVE";
     public const string FieldPage = "FIELD_PAGE";
     public const string FieldPageSize = "FIELD_PAGE_SIZE";
+    public const string FieldQuery = "FIELD_QUERY";
 
     // ข้อความ validation (ใช้กับ ErrorMessage)
     public const string FieldRequired = "FIELD_REQUIRED";
