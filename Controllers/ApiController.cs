@@ -1,6 +1,5 @@
-using System.Text.Json;
-using System.Diagnostics;
 using galaxy_api.Dtos.Common;
+using galaxy_api.ExceptionHandlers;
 using galaxy_api.Resources;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -17,13 +16,17 @@ public abstract class ApiController : ControllerBase
     private IStringLocalizer<Messages> Text =>
         HttpContext.RequestServices.GetRequiredService<IStringLocalizer<Messages>>();
 
+    // ตัวจัดการ error: สร้าง response ของ error
+    private ErrorHandling Errors =>
+        HttpContext.RequestServices.GetRequiredService<ErrorHandling>();
+
     // แปลข้อความ ถ้ามี resource ให้แปลชื่อเรื่องแล้วใส่ใน {0}
     private string Translate(string key, string? resource) =>
         resource is null ? Text[key] : Text[key, Text[resource].Value];
 
     // ===== สำเร็จ (2xx) =====
 
-    // 200
+    // 200 (หรือ status อื่นของความสำเร็จ เช่น 201)
     protected ObjectResult Success<T>(
         T data, string message = MessageKeys.Ok, string? resource = null,
         int status = StatusCodes.Status200OK) =>
@@ -34,69 +37,33 @@ public abstract class ApiController : ControllerBase
         StatusCode(StatusCodes.Status200OK, new ApiResponse<List<T>>(
             StatusCodes.Status200OK, Translate(message, null), null, page.Items, page.Meta));
 
-    // 201
-    protected ObjectResult SuccessCreated<T>(T data, string message = MessageKeys.Created, string? resource = null) =>
-        Success(data, message, resource, StatusCodes.Status201Created);
-
     // ===== ผิดพลาด (4xx, 5xx) =====
 
-    // code = ชนิดของปัญหา และเป็นชื่อข้อความในไฟล์คำแปลด้วย
-    protected ObjectResult Fail(
-        int status, string code, string? resource = null, string? description = null,
-        IDictionary<string, string[]>? errors = null) =>
-        StatusCode(status, new ErrorResponse(
-            status, code, Translate(code, resource), description, errors,
-            Activity.Current?.Id ?? HttpContext.TraceIdentifier));
+    // ตอบ error ตามที่ระบุ เช่น Fail(ErrorStatus.Forbidden) (status ได้จาก ErrorStatus)
+    protected ObjectResult Fail(ErrorStatus error, string? resource = null) =>
+        StatusCode(error.Status, Errors.Create(HttpContext, error, resource));
 
-    // 400
-    protected ObjectResult FailBadRequest() =>
-        Fail(StatusCodes.Status400BadRequest, ErrorCodes.BadRequest);
+    // ===== แปลงผลลัพธ์ของ service =====
+    // สำเร็จ -> ตอบข้อมูล / ไม่สำเร็จ -> ตอบ error ที่ service ส่งมา (ErrorHandling สร้างให้ status มาจาก ErrorStatus)
 
-    protected ObjectResult FailValidation(IDictionary<string, string[]> errors) =>
-        Fail(StatusCodes.Status400BadRequest, ErrorCodes.ValidationFailed, errors: errors);
+    // ดึงข้อมูล: 200
+    protected ObjectResult Respond<T>(ServiceResult<T> result, string resource) =>
+        RespondCore(result, resource, MessageKeys.Ok, StatusCodes.Status200OK);
 
-    // ค่าใน field อ้างถึงข้อมูลที่ไม่มีอยู่ เช่น roleIds ที่ไม่พบ
-    // ได้ errors: { field: ["ไม่พบบทบาท: id1, id2"] }
-    protected ObjectResult FailNotFoundValues(string field, string resource, IEnumerable<object> values) =>
-        FailValidation(new Dictionary<string, string[]>
-        {
-            [JsonNamingPolicy.CamelCase.ConvertName(field)] = [Text[MessageKeys.NotFoundValues, Text[resource].Value, string.Join(", ", values)].Value]
-        });
+    // สร้างสำเร็จ: 201
+    protected ObjectResult RespondCreated<T>(ServiceResult<T> result, string resource) =>
+        RespondCore(result, resource, MessageKeys.Created, StatusCodes.Status201Created);
 
-    // 401
-    protected ObjectResult FailUnauthorized() =>
-        Fail(StatusCodes.Status401Unauthorized, ErrorCodes.Unauthorized);
+    // แก้ไขสำเร็จ: 200
+    protected ObjectResult RespondUpdated<T>(ServiceResult<T> result, string resource) =>
+        RespondCore(result, resource, MessageKeys.Updated, StatusCodes.Status200OK);
 
-    // 403
-    protected ObjectResult FailForbidden() =>
-        Fail(StatusCodes.Status403Forbidden, ErrorCodes.Forbidden);
+    // ลบสำเร็จ: 200 (data = ข้อมูลที่ถูกลบ)
+    protected ObjectResult RespondDeleted<T>(ServiceResult<T> result, string resource) =>
+        RespondCore(result, resource, MessageKeys.Deleted, StatusCodes.Status200OK);
 
-    // 404
-    protected ObjectResult FailNotFound(string resource) =>
-        Fail(StatusCodes.Status404NotFound, ErrorCodes.NotFound, resource);
-
-    // 409
-    protected ObjectResult FailAlreadyExists(string resource, IEnumerable<string>? duplicates = null) =>
-        Fail(StatusCodes.Status409Conflict, ErrorCodes.AlreadyExists, resource,
-            duplicates is null ? null : Text[MessageKeys.DuplicateValues, string.Join(", ", duplicates)].Value);
-
-    protected ObjectResult FailSystemProtected(string resource) =>
-        Fail(StatusCodes.Status409Conflict, ErrorCodes.SystemProtected, resource);
-
-    protected ObjectResult FailSuperAdminProtected(string resource) =>
-        Fail(StatusCodes.Status409Conflict, ErrorCodes.SuperAdminProtected, resource);
-
-    protected ObjectResult FailInUse(string resource) =>
-        Fail(StatusCodes.Status409Conflict, ErrorCodes.InUse, resource);
-
-    protected ObjectResult FailLastSuperAdmin(string resource) =>
-        Fail(StatusCodes.Status409Conflict, ErrorCodes.LastSuperAdmin, resource);
-
-    // 429
-    protected ObjectResult FailTooManyRequests() =>
-        Fail(StatusCodes.Status429TooManyRequests, ErrorCodes.TooManyRequests);
-
-    // 500
-    protected ObjectResult FailServerError() =>
-        Fail(StatusCodes.Status500InternalServerError, ErrorCodes.InternalError);
+    private ObjectResult RespondCore<T>(ServiceResult<T> result, string resource, string message, int status) =>
+        result.IsSuccess
+            ? Success(result.Data, message, resource, status)
+            : StatusCode(result.Failure!.Error.Status, Errors.Create(HttpContext, result.Failure, resource));
 }

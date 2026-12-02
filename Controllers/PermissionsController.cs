@@ -24,31 +24,19 @@ public class PermissionsController(IPermissionService permissionService) : ApiCo
     }
 
     [HttpGet("{id:guid}")]
-    [ApiErrors(Resource, ErrorCodes.NotFound)]
+    [ApiErrors(Resource, nameof(ErrorStatus.NotFound))]
     public async Task<ActionResult<ApiResponse<PermissionResponse>>> GetPermissionById(Guid id, CancellationToken ct)
     {
-        var permission = await permissionService.GetPermissionByIdAsync(id, ct);
-
-        if (permission is null)
-        {
-            return FailNotFound(Resource);
-        }
-
-        return Success(permission);
+        var result = await permissionService.GetPermissionByIdAsync(id, ct);
+        return Respond(result, Resource);
     }
 
     [HttpPut("{id:guid}")]
-    [ApiErrors(Resource, ErrorCodes.NotFound)]
+    [ApiErrors(Resource, nameof(ErrorStatus.NotFound))]
     public async Task<ActionResult<ApiResponse<PermissionResponse>>> UpdatePermission(
         Guid id, UpdatePermissionRequest request, CancellationToken ct)
     {
-        var permission = await permissionService.UpdatePermissionAsync(id, request, ct);
-
-        if (permission is null)
-        {
-            return FailNotFound(Resource);
-        }
-
-        return Success(permission, MessageKeys.Updated, Resource);
+        var result = await permissionService.UpdatePermissionAsync(id, request, ct);
+        return RespondUpdated(result, Resource);
     }
 }

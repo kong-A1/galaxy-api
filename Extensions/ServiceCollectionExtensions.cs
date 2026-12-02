@@ -1,3 +1,4 @@
+using galaxy_api.ExceptionHandlers;
 using Microsoft.AspNetCore.Identity;
 using galaxy_api.Entities;
 using galaxy_api.Data.Seed;
@@ -14,6 +15,10 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddAppServices(this IServiceCollection services)
     {
         services.AddScoped<ICurrentUser, CurrentUser>();
+        // สร้าง response ของ error ทุกแบบ (ไม่เก็บข้อมูลต่อ request จึงเป็น singleton ได้
+        // และต้องเป็น singleton เพราะ GlobalExceptionHandler ของ ASP.NET เป็น singleton)
+        services.AddSingleton<ErrorHandling>();
+
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IPermissionService, PermissionService>();

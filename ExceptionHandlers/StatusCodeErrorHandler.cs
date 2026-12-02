@@ -1,8 +1,6 @@
-using System.Diagnostics;
-using galaxy_api.Dtos.Common;
 using galaxy_api.Resources;
+using galaxy_api.Dtos.Common;
 using Microsoft.AspNetCore.Diagnostics;
-using Microsoft.Extensions.Localization;
 
 namespace galaxy_api.ExceptionHandlers;
 
@@ -13,23 +11,26 @@ public static class StatusCodeErrorHandler
     public static async Task WriteAsync(StatusCodeContext statusContext)
     {
         var context = statusContext.HttpContext;
+        var errorHandling = context.RequestServices.GetRequiredService<ErrorHandling>();
         var status = context.Response.StatusCode;
-        var text = context.RequestServices.GetRequiredService<IStringLocalizer<Messages>>();
 
-        var (code, message) = status switch
+        var error = status switch
         {
-            StatusCodes.Status401Unauthorized => (ErrorCodes.Unauthorized, text[ErrorCodes.Unauthorized].Value),
-            StatusCodes.Status403Forbidden => (ErrorCodes.Forbidden, text[ErrorCodes.Forbidden].Value),
-            StatusCodes.Status404NotFound => (ErrorCodes.NotFound, text[ErrorCodes.NotFound, text[MessageKeys.Resource].Value].Value),
-            StatusCodes.Status405MethodNotAllowed => (ErrorCodes.MethodNotAllowed, text[ErrorCodes.MethodNotAllowed].Value),
-            StatusCodes.Status415UnsupportedMediaType => (ErrorCodes.UnsupportedMediaType, text[ErrorCodes.UnsupportedMediaType].Value),
-            StatusCodes.Status429TooManyRequests => (ErrorCodes.TooManyRequests, text[ErrorCodes.TooManyRequests].Value),
-            >= 500 => (ErrorCodes.InternalError, text[ErrorCodes.InternalError].Value),
-            _ => (ErrorCodes.BadRequest, text[ErrorCodes.BadRequest].Value)
+            StatusCodes.Status401Unauthorized => ErrorStatus.Unauthorized,
+            StatusCodes.Status403Forbidden => ErrorStatus.Forbidden,
+            StatusCodes.Status404NotFound => ErrorStatus.NotFound,
+            StatusCodes.Status405MethodNotAllowed => ErrorStatus.MethodNotAllowed,
+            StatusCodes.Status415UnsupportedMediaType => ErrorStatus.UnsupportedMediaType,
+            StatusCodes.Status429TooManyRequests => ErrorStatus.TooManyRequests,
+            >= 500 => ErrorStatus.InternalError,
+            _ => ErrorStatus.BadRequest
         };
 
-        await context.Response.WriteAsJsonAsync(new ErrorResponse(
-            status, code, message, null, null,
-            Activity.Current?.Id ?? context.TraceIdentifier));
+        // 404 จาก URL ผิดไม่รู้ว่าเรื่องอะไร ใช้ "ไม่พบข้อมูล"
+        var resource = error == ErrorStatus.NotFound ? MessageKeys.Resource : null;
+
+        // ใช้ status ที่ระบบตั้งไว้เดิม (ไม่เปลี่ยนเป็น status ของ error ที่เลือก)
+        var body = errorHandling.Create(context, error, resource) with { Status = status };
+        await context.Response.WriteAsJsonAsync(body);
     }
 }

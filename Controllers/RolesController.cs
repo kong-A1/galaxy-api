@@ -23,97 +23,53 @@ public class RolesController(IRoleService roleService) : ApiController
 
     // สร้างทีละรายการ
     [HttpPost]
-    [ApiErrors(Resource, ErrorCodes.AlreadyExists)]
+    [ApiErrors(Resource, nameof(ErrorStatus.AlreadyExists))]
     public async Task<ActionResult<ApiResponse<RoleResponse>>> CreateRole(CreateRoleItem request, CancellationToken ct)
     {
         var result = await roleService.CreateRoleAsync(request, ct);
-
-        if (result.Created.Count == 0)
-        {
-            return FailAlreadyExists(Resource, result.DuplicateCodes);
-        }
-
-        return SuccessCreated(result.Created[0], MessageKeys.Created, Resource);
+        return RespondCreated(result, Resource);
     }
 
     // สร้างหลายรายการพร้อมกัน (สำเร็จทั้งหมด หรือไม่บันทึกเลย)
     [HttpPost("batch")]
-    [ApiErrors(Resource, ErrorCodes.AlreadyExists)]
+    [ApiErrors(Resource, nameof(ErrorStatus.AlreadyExists))]
     public async Task<ActionResult<ApiResponse<List<RoleResponse>>>> CreateRoles(CreateRolesRequest request, CancellationToken ct)
     {
         var result = await roleService.CreateRolesAsync(request, ct);
-
-        if (result.Created.Count == 0)
-        {
-            return FailAlreadyExists(Resource, result.DuplicateCodes);
-        }
-
-        return SuccessCreated(result.Created, MessageKeys.Created, Resource);
+        return RespondCreated(result, Resource);
     }
 
     [HttpGet("{id:guid}")]
-    [ApiErrors(Resource, ErrorCodes.NotFound)]
+    [ApiErrors(Resource, nameof(ErrorStatus.NotFound))]
     public async Task<ActionResult<ApiResponse<RoleDetailResponse>>> GetRoleById(Guid id, CancellationToken ct)
     {
-        var role = await roleService.GetRoleByIdAsync(id, ct);
-
-        if (role is null)
-        {
-            return FailNotFound(Resource);
-        }
-
-        return Success(role);
+        var result = await roleService.GetRoleByIdAsync(id, ct);
+        return Respond(result, Resource);
     }
 
     [HttpPut("{id:guid}")]
-    [ApiErrors(Resource, ErrorCodes.NotFound, ErrorCodes.SystemProtected, ErrorCodes.SuperAdminProtected)]
+    [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.SystemProtected), nameof(ErrorStatus.SuperAdminProtected))]
     public async Task<ActionResult<ApiResponse<RoleResponse>>> UpdateRole(Guid id, UpdateRoleRequest request, CancellationToken ct)
     {
         var result = await roleService.UpdateRoleAsync(id, request, ct);
-
-        return result.Status switch
-        {
-            UpdateRoleStatus.Updated => Success(result.Role, MessageKeys.Updated, Resource),
-            UpdateRoleStatus.NotFound => FailNotFound(Resource),
-            UpdateRoleStatus.SystemRole => FailSystemProtected(Resource),
-            UpdateRoleStatus.CannotDisableSuperAdmin => FailSuperAdminProtected(Resource),
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        return RespondUpdated(result, Resource);
     }
 
     [HttpDelete("{id:guid}")]
-    [ApiErrors(Resource, ErrorCodes.NotFound, ErrorCodes.SystemProtected, ErrorCodes.SuperAdminProtected, ErrorCodes.InUse)]
+    [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.SystemProtected), nameof(ErrorStatus.SuperAdminProtected), nameof(ErrorStatus.InUse))]
     public async Task<ActionResult<ApiResponse<RoleResponse>>> DeleteRole(Guid id, CancellationToken ct)
     {
         var result = await roleService.DeleteRoleAsync(id, ct);
-
-        return result.Status switch
-        {
-            DeleteRoleStatus.Deleted => Success(result.Role, MessageKeys.Deleted, Resource),
-            DeleteRoleStatus.NotFound => FailNotFound(Resource),
-            DeleteRoleStatus.SystemRole => FailSystemProtected(Resource),
-            DeleteRoleStatus.SuperAdminRole => FailSuperAdminProtected(Resource),
-            DeleteRoleStatus.HasUsers => FailInUse(Resource),
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        return RespondDeleted(result, Resource);
     }
 
     // กำหนด permission ให้ role แทนที่ทั้งชุด
     [HttpPut("{id:guid}/permissions")]
-    [ApiErrors(Resource, ErrorCodes.NotFound, ErrorCodes.SystemProtected)]
+    [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.SystemProtected))]
     public async Task<ActionResult<ApiResponse<RoleDetailResponse>>> SetPermissions(
         Guid id, RolePermissionsRequest request, CancellationToken ct)
     {
         var result = await roleService.SetPermissionsAsync(id, request, ct);
-
-        return result.Status switch
-        {
-            SetRolePermissionsStatus.Updated => Success(result.Role, MessageKeys.Updated, Resource),
-            SetRolePermissionsStatus.NotFound => FailNotFound(Resource),
-            SetRolePermissionsStatus.SystemRole => FailSystemProtected(Resource),
-            SetRolePermissionsStatus.PermissionsNotFound => FailNotFoundValues(
-                nameof(request.PermissionIds), MessageKeys.Permission, result.MissingPermissionIds!.Cast<object>()),
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        return RespondUpdated(result, Resource);
     }
 }

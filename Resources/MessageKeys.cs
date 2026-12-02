@@ -1,6 +1,6 @@
 namespace galaxy_api.Resources;
 
-// ชื่อข้อความในไฟล์คำแปล Messages.th.resx และ Messages.en.resx (ยกเว้น error code ซึ่งอยู่ใน ErrorCodes)
+// ชื่อข้อความในไฟล์คำแปล Messages.th.resx และ Messages.en.resx (ยกเว้นชื่อ error ซึ่งอยู่ใน ErrorStatus)
 // เพิ่มชื่อใหม่ที่นี่ แล้วเพิ่มคำแปลในไฟล์ .resx ทั้งสองภาษา
 public static class MessageKeys
 {

@@ -7,6 +7,6 @@ namespace galaxy_api.Interfaces;
 public interface IPermissionService
 {
     Task<PagedResult<PermissionResponse>> GetPermissionsAsync(PermissionListRequest request, CancellationToken ct);
-    Task<PermissionResponse?> GetPermissionByIdAsync(Guid id, CancellationToken ct);
-    Task<PermissionResponse?> UpdatePermissionAsync(Guid id, UpdatePermissionRequest request, CancellationToken ct);
+    Task<ServiceResult<PermissionResponse>> GetPermissionByIdAsync(Guid id, CancellationToken ct);
+    Task<ServiceResult<PermissionResponse>> UpdatePermissionAsync(Guid id, UpdatePermissionRequest request, CancellationToken ct);
 }

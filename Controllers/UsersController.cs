@@ -23,66 +23,34 @@ public class UsersController(IUserService userService) : ApiController
     }
 
     [HttpGet("{id:guid}")]
-    [ApiErrors(Resource, ErrorCodes.NotFound)]
+    [ApiErrors(Resource, nameof(ErrorStatus.NotFound))]
     public async Task<ActionResult<ApiResponse<UserResponse>>> GetUserById(Guid id, CancellationToken ct)
     {
-        var user = await userService.GetUserByIdAsync(id, ct);
-
-        if (user is null)
-        {
-            return FailNotFound(Resource);
-        }
-
-        return Success(user);
+        var result = await userService.GetUserByIdAsync(id, ct);
+        return Respond(result, Resource);
     }
 
     [HttpPost]
-    [ApiErrors(Resource, ErrorCodes.AlreadyExists)]
+    [ApiErrors(Resource, nameof(ErrorStatus.AlreadyExists))]
     public async Task<ActionResult<ApiResponse<UserResponse>>> CreateUser(CreateUserRequest request, CancellationToken ct)
     {
         var result = await userService.CreateUserAsync(request, ct);
-
-        return result.Status switch
-        {
-            CreateUserStatus.Created => SuccessCreated(result.User, MessageKeys.Created, Resource),
-            CreateUserStatus.EmailExists => FailAlreadyExists(Resource, [request.Email.Trim()]),
-            CreateUserStatus.RolesNotFound => FailNotFoundValues(
-                nameof(request.RoleIds), MessageKeys.Role, result.MissingRoleIds!.Cast<object>()),
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        return RespondCreated(result, Resource);
     }
 
     [HttpPut("{id:guid}")]
-    [ApiErrors(Resource, ErrorCodes.NotFound, ErrorCodes.AlreadyExists, ErrorCodes.LastSuperAdmin)]
-    public async Task<ActionResult<ApiResponse<UserResponse>>> UpdateUser(
-        Guid id, UpdateUserRequest request, CancellationToken ct)
+    [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.AlreadyExists), nameof(ErrorStatus.LastSuperAdmin))]
+    public async Task<ActionResult<ApiResponse<UserResponse>>> UpdateUser(Guid id, UpdateUserRequest request, CancellationToken ct)
     {
         var result = await userService.UpdateUserAsync(id, request, ct);
-
-        return result.Status switch
-        {
-            UpdateUserStatus.Updated => Success(result.User, MessageKeys.Updated, Resource),
-            UpdateUserStatus.NotFound => FailNotFound(Resource),
-            UpdateUserStatus.EmailExists => FailAlreadyExists(Resource, [request.Email.Trim()]),
-            UpdateUserStatus.RolesNotFound => FailNotFoundValues(
-                nameof(request.RoleIds), MessageKeys.Role, result.MissingRoleIds!.Cast<object>()),
-            UpdateUserStatus.LastSuperAdmin => FailLastSuperAdmin(Resource),
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        return RespondUpdated(result, Resource);
     }
 
     [HttpDelete("{id:guid}")]
-    [ApiErrors(Resource, ErrorCodes.NotFound, ErrorCodes.LastSuperAdmin)]
+    [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.LastSuperAdmin))]
     public async Task<ActionResult<ApiResponse<UserResponse>>> DeleteUser(Guid id, CancellationToken ct)
     {
         var result = await userService.DeleteUserAsync(id, ct);
-
-        return result.Status switch
-        {
-            DeleteUserStatus.Deleted => Success(result.User, MessageKeys.Deleted, Resource),
-            DeleteUserStatus.NotFound => FailNotFound(Resource),
-            DeleteUserStatus.LastSuperAdmin => FailLastSuperAdmin(Resource),
-            _ => throw new ArgumentOutOfRangeException()
-        };
+        return RespondDeleted(result, Resource);
     }
 }

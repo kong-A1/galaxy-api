@@ -6,6 +6,7 @@ using galaxy_api.Dtos.Responses;
 using galaxy_api.Entities;
 using galaxy_api.Extensions;
 using galaxy_api.Interfaces;
+using galaxy_api.Resources;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -51,15 +52,15 @@ public class UserService(AppDbContext db, IPasswordHasher<User> passwordHasher) 
         return new PagedResult<UserResponse>(items, new PageMeta(request.Page, request.PageSize, total));
     }
 
-    public async Task<UserResponse?> GetUserByIdAsync(Guid id, CancellationToken ct)
+    public async Task<ServiceResult<UserResponse>> GetUserByIdAsync(Guid id, CancellationToken ct)
     {
         var user = await VisibleUsers().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        if (user is null) return null;
+        if (user is null) return ErrorStatus.NotFound;
 
         return ToResponse(user, await LoadRolesAsync([user.Id], ct));
     }
 
-    public async Task<CreateUserResult> CreateUserAsync(CreateUserRequest request, CancellationToken ct)
+    public async Task<ServiceResult<UserResponse>> CreateUserAsync(CreateUserRequest request, CancellationToken ct)
     {
         var email = request.Email.Trim();
         var roleIds = request.RoleIds.Distinct().ToList();
@@ -67,12 +68,12 @@ public class UserService(AppDbContext db, IPasswordHasher<User> passwordHasher) 
         var missingRoles = await FindMissingRolesAsync(roleIds, ct);
         if (missingRoles.Count > 0)
         {
-            return new CreateUserResult(CreateUserStatus.RolesNotFound, MissingRoleIds: missingRoles);
+            return MissingRoles(missingRoles);
         }
 
         if (await EmailTakenAsync(email, exceptUserId: null, ct))
         {
-            return new CreateUserResult(CreateUserStatus.EmailExists);
+            return EmailExists(email);
         }
 
         var user = new User
@@ -90,22 +91,22 @@ public class UserService(AppDbContext db, IPasswordHasher<User> passwordHasher) 
         db.Users.Add(user);
         if (!await TrySaveAsync(ct))
         {
-            return new CreateUserResult(CreateUserStatus.EmailExists);
+            return EmailExists(email);
         }
 
         db.UserRoles.AddRange(roleIds.Select(roleId => new UserRole { UserId = user.Id, RoleId = roleId }));
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        return new CreateUserResult(CreateUserStatus.Created, ToResponse(user, await LoadRolesAsync([user.Id], ct)));
+        return ToResponse(user, await LoadRolesAsync([user.Id], ct));
     }
 
-    public async Task<UpdateUserResult> UpdateUserAsync(Guid id, UpdateUserRequest request, CancellationToken ct)
+    public async Task<ServiceResult<UserResponse>> UpdateUserAsync(Guid id, UpdateUserRequest request, CancellationToken ct)
     {
         var user = await VisibleUsers().SingleOrDefaultAsync(x => x.Id == id, ct);
         if (user is null)
         {
-            return new UpdateUserResult(UpdateUserStatus.NotFound);
+            return ErrorStatus.NotFound;
         }
 
         var email = request.Email.Trim();
@@ -115,19 +116,19 @@ public class UserService(AppDbContext db, IPasswordHasher<User> passwordHasher) 
         var missingRoles = await FindMissingRolesAsync(roleIds, ct);
         if (missingRoles.Count > 0)
         {
-            return new UpdateUserResult(UpdateUserStatus.RolesNotFound, MissingRoleIds: missingRoles);
+            return MissingRoles(missingRoles);
         }
 
         if (await EmailTakenAsync(email, exceptUserId: id, ct))
         {
-            return new UpdateUserResult(UpdateUserStatus.EmailExists);
+            return EmailExists(email);
         }
 
         // ถ้าผู้ใช้นี้เป็น super admin ที่ใช้งานได้ และหลังแก้จะไม่ใช่แล้ว ต้องมีคนอื่นเหลืออยู่
         var staysSuperAdmin = isActive && await GrantsSuperAdminAsync(roleIds, ct);
         if (!staysSuperAdmin && await IsLastActiveSuperAdminAsync(id, ct))
         {
-            return new UpdateUserResult(UpdateUserStatus.LastSuperAdmin);
+            return ErrorStatus.LastSuperAdmin;
         }
 
         user.Name = request.Name.Trim();
@@ -145,23 +146,23 @@ public class UserService(AppDbContext db, IPasswordHasher<User> passwordHasher) 
 
         if (!await TrySaveAsync(ct))
         {
-            return new UpdateUserResult(UpdateUserStatus.EmailExists);
+            return EmailExists(email);
         }
 
-        return new UpdateUserResult(UpdateUserStatus.Updated, ToResponse(user, await LoadRolesAsync([id], ct)));
+        return ToResponse(user, await LoadRolesAsync([id], ct));
     }
 
-    public async Task<DeleteUserResult> DeleteUserAsync(Guid id, CancellationToken ct)
+    public async Task<ServiceResult<UserResponse>> DeleteUserAsync(Guid id, CancellationToken ct)
     {
         var user = await VisibleUsers().SingleOrDefaultAsync(x => x.Id == id, ct);
         if (user is null)
         {
-            return new DeleteUserResult(DeleteUserStatus.NotFound);
+            return ErrorStatus.NotFound;
         }
 
         if (await IsLastActiveSuperAdminAsync(id, ct))
         {
-            return new DeleteUserResult(DeleteUserStatus.LastSuperAdmin);
+            return ErrorStatus.LastSuperAdmin;
         }
 
         // เก็บข้อมูลก่อนลบไว้ส่งกลับ
@@ -171,8 +172,15 @@ public class UserService(AppDbContext db, IPasswordHasher<User> passwordHasher) 
         db.Users.Remove(user);
         await db.SaveChangesAsync(ct);
 
-        return new DeleteUserResult(DeleteUserStatus.Deleted, deleted);
+        return deleted;
     }
+
+    private static ServiceResult<UserResponse> MissingRoles(List<Guid> roleIds) =>
+        ServiceFailure.MissingReferences(
+            nameof(CreateUserRequest.RoleIds), MessageKeys.Role, roleIds);
+
+    private static ServiceResult<UserResponse> EmailExists(string email) =>
+        ErrorStatus.AlreadyExists.WithValues([email]);
 
     // ผู้ใช้ที่ API มองเห็น: ไม่รวม system user
     private IQueryable<User> VisibleUsers() =>
