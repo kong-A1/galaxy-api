@@ -10,9 +10,12 @@ public sealed record ErrorStatus(string Code, int Status)
     public static readonly ErrorStatus BadRequest = new("BAD_REQUEST", StatusCodes.Status400BadRequest);
     public static readonly ErrorStatus ValidationFailed = new("VALIDATION_FAILED", StatusCodes.Status400BadRequest);
 
-    // 401, 403
+    // 401, 403, 423
     public static readonly ErrorStatus Unauthorized = new("UNAUTHORIZED", StatusCodes.Status401Unauthorized);
     public static readonly ErrorStatus Forbidden = new("FORBIDDEN", StatusCodes.Status403Forbidden);
+    public static readonly ErrorStatus InvalidCredentials = new("INVALID_CREDENTIALS", StatusCodes.Status401Unauthorized);
+    public static readonly ErrorStatus SessionExpired = new("SESSION_EXPIRED", StatusCodes.Status401Unauthorized);
+    public static readonly ErrorStatus AccountLocked = new("ACCOUNT_LOCKED", StatusCodes.Status423Locked);
 
     // 404, 405, 415, 429
     public static readonly ErrorStatus NotFound = new("NOT_FOUND", StatusCodes.Status404NotFound);
