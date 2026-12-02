@@ -168,11 +168,10 @@ namespace galaxy_api.Data.Migrations
                         .HasComment("ซ่อน/แสดงเมนูโดยไม่ต้องลบ");
 
                     b.Property<string>("NameEn")
-                        .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)")
                         .HasColumnName("name_en")
-                        .HasComment("ชื่อเมนูภาษาอังกฤษ");
+                        .HasComment("ชื่อเมนูภาษาอังกฤษ (ว่างได้)");
 
                     b.Property<string>("NameTh")
                         .IsRequired()
@@ -190,7 +189,7 @@ namespace galaxy_api.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("route")
-                        .HasComment("path ของหน้าจอที่เมนูนี้เปิด ว่างได้เมื่อเป็นเมนูกลุ่มที่ไม่มีหน้าของตัวเอง");
+                        .HasComment("path ของหน้าจอที่เมนูนี้เปิด ไม่ซ้ำ (นับเฉพาะเมนูที่ยังไม่ถูกลบ) ว่างได้เมื่อเป็นเมนูกลุ่มที่ไม่มีหน้าของตัวเอง");
 
                     b.Property<int>("SortOrder")
                         .ValueGeneratedOnAdd()
@@ -227,6 +226,11 @@ namespace galaxy_api.Data.Migrations
 
                     b.HasIndex("ParentId")
                         .HasDatabaseName("ix_master_menus_parent_id");
+
+                    b.HasIndex("Route")
+                        .IsUnique()
+                        .HasDatabaseName("ix_master_menus_route")
+                        .HasFilter("deleted_at IS NULL");
 
                     b.HasIndex("UpdatedBy")
                         .HasDatabaseName("ix_master_menus_updated_by");

@@ -17,9 +17,15 @@ public class MasterMenuConfiguration : IEntityTypeConfiguration<MasterMenu>
         builder.Property(x => x.Route).HasMaxLength(100);
         builder.Property(x => x.Icon).HasMaxLength(50);
         builder.Property(x => x.SortOrder).HasDefaultValue(0);
-        builder.Property(x => x.IsActive).HasDefaultValue(true);
+        // HasSentinel(true): ให้ EF ส่ง false ไปจริงตอนเพิ่มแถว
+        builder.Property(x => x.IsActive).HasDefaultValue(true).HasSentinel(true);
 
         builder.HasIndex(x => x.Code)
+            .IsUnique()
+            .HasFilter("deleted_at IS NULL");
+
+        // route ห้ามซ้ำ (เฉพาะเมนูที่ยังไม่ถูกลบ) NULL ซ้ำได้ เพราะเมนูกลุ่มไม่มีหน้าของตัวเอง
+        builder.HasIndex(x => x.Route)
             .IsUnique()
             .HasFilter("deleted_at IS NULL");
 
@@ -44,9 +50,9 @@ public class MasterMenuConfiguration : IEntityTypeConfiguration<MasterMenu>
         builder.Property(x => x.NameTh)
             .HasComment("ชื่อเมนูภาษาไทย");
         builder.Property(x => x.NameEn)
-            .HasComment("ชื่อเมนูภาษาอังกฤษ");
+            .HasComment("ชื่อเมนูภาษาอังกฤษ (ว่างได้)");
         builder.Property(x => x.Route)
-            .HasComment("path ของหน้าจอที่เมนูนี้เปิด ว่างได้เมื่อเป็นเมนูกลุ่มที่ไม่มีหน้าของตัวเอง");
+            .HasComment("path ของหน้าจอที่เมนูนี้เปิด ไม่ซ้ำ (นับเฉพาะเมนูที่ยังไม่ถูกลบ) ว่างได้เมื่อเป็นเมนูกลุ่มที่ไม่มีหน้าของตัวเอง");
         builder.Property(x => x.Icon)
             .HasComment("ชื่อไอคอนที่แสดงข้างเมนู");
         builder.Property(x => x.SortOrder)
