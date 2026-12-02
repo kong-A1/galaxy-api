@@ -6,10 +6,10 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 
 ## Current status
 
-- PRs #1–#18 are merged.
-- Branch `refactor/service-result` replaces the per-topic result enums with `ServiceResult<T>` and moves every error into `ErrorStatus` and `ErrorHandling` (roles, users, permissions). A pull request into `main` was opened from it to be merged right away; check its state on GitHub.
+- PRs #1–#19 are merged.
+- Branch `feat/menus-schema` is the first of two pull requests for the Master menu API: the table changes only (migration `MenuNameEnOptionalAndUniqueRoute`). A pull request into `main` was opened from it to be merged right away; check its state on GitHub. The migration is not applied to `galaxy_dev` yet. The API itself comes next in `feat/menus-api`.
 - An earlier attempt with `Result<T>` was dropped at the user's request because it was hard to follow. It is kept only on the local machine (branch `backup/error-handling-refactor` and a git stash) and is not used.
-- **Next task:** the Master menu API, then authentication.
+- **Next task:** merge the menu schema change and apply it to `galaxy_dev`, then the Master menu API, then authentication.
 
 ## Decisions (current)
 
@@ -107,6 +107,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - `feat/users-api` (2026-11-29): `dotnet test` 82 tests pass, including 26 User API tests (create, hashing verified with the hasher, email case and reuse after delete, system user email, unknown and deleted roles, validation, list hiding the system user with search, filter and paging, deleted roles hidden, update with role replacement, own email, another user's email, system user `404`, missing `isActive`, the three `LAST_SUPER_ADMIN` cases and the allowed case, soft delete, and a deleted user no longer blocking role delete). On `galaxy_dev` only read-only calls were made.
 - `feat/permissions-api` (2026-11-29): `dotnet test` 97 tests pass (tests updated to camelCase `errors` keys; they caught that the batch `Validate()` still used `Roles`, now fixed), including 15 for permissions (list order, search, module filter, get, update, 404, validation, `405` for create/delete, replacing role permissions, unknown permission leaves data unchanged, system role, unknown role). Seed on `galaxy_dev` added the 6 new permissions; other calls were read-only.
 - `refactor/service-result` (2026-12-02): `dotnet test` 99 tests pass. Responses were compared with `main` on 27 requests that cannot write data (reads, not found, validation, system role, duplicate code, wrong method), run against `galaxy_dev` with both builds: status codes and bodies were identical. `500` was checked in both languages by pointing the app at an unreachable database for the test only (the error is logged with its `traceId`), and the Swagger error examples of all 16 endpoints were checked. A first attempt crashed at startup because a singleton handler used a scoped service; fixed by making `ErrorHandling` a singleton. An earlier comparison attempt was invalid: it sent a create that succeeded because `galaxy_dev` no longer had the `admin` role; that stray role was soft deleted. `galaxy_dev` seems to have been recreated since 2026-11-29 (the `superadmin` id is different and `admin`/`staff` are gone).
+- `feat/menus-schema` (2026-12-02): migration SQL reviewed (no `DROP`: `ALTER COLUMN name_en DROP NOT NULL`, a unique index on `route` for menus that are not deleted, and two column comments). `dotnet test` 104 tests pass on `galaxy_test`, including 5 new schema tests (English name optional, `is_active = false` stored, duplicate route rejected, several menus without a route allowed, route reusable after a soft delete). Not applied to `galaxy_dev` yet.
 - Not covered by tests: `500` (checked manually earlier), Swagger output.
 
 ## Remaining work (proposed order)
