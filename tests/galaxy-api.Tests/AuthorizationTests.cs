@@ -41,6 +41,19 @@ public class AuthorizationTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal(HttpStatusCode.NotFound, (await Client.PostAsJsonAsync("/auth/login", new { })).StatusCode);
     }
 
+    // หน้าหลัก หน้า login และสคริปต์ของ Swagger เปิดได้โดยไม่ต้อง login (เฉพาะ Development)
+    [Theory]
+    [InlineData("/", "Doc API Endpoint")]
+    [InlineData("/login.html", "/api/auth/login")]
+    [InlineData("/swagger-custom.js", "galaxySwagger")]
+    public async Task DevelopmentPages_AreOpenWithoutToken(string url, string expectedText)
+    {
+        var response = await CreateClient(null).GetAsync(url);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(expectedText, await response.Content.ReadAsStringAsync());
+    }
+
     [Fact]
     public async Task BadToken_Returns401()
     {
