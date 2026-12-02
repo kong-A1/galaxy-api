@@ -20,7 +20,7 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         await SeedAsync();
 
-        var body = await ReadJsonAsync(await Client.GetAsync("/permissions?pageSize=100"));
+        var body = await ReadJsonAsync(await Client.GetAsync("/api/permissions?pageSize=100"));
 
         var codes = Codes(body);
         Assert.Equal(SeedData.Permissions.Length, body.GetProperty("meta").GetProperty("total").GetInt32());
@@ -38,7 +38,7 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         await SeedAsync();
 
-        var body = await ReadJsonAsync(await Client.GetAsync($"/permissions?pageSize=100&{query}"));
+        var body = await ReadJsonAsync(await Client.GetAsync($"/api/permissions?pageSize=100&{query}"));
 
         Assert.Equal(expected, body.GetProperty("meta").GetProperty("total").GetInt32());
     }
@@ -50,11 +50,11 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var id = await PermissionIdAsync("role:read");
 
-        var data = (await ReadJsonAsync(await Client.GetAsync($"/permissions/{id}"))).GetProperty("data");
+        var data = (await ReadJsonAsync(await Client.GetAsync($"/api/permissions/{id}"))).GetProperty("data");
         Assert.Equal("role:read", data.GetProperty("code").GetString());
         Assert.Equal("role", data.GetProperty("module").GetString());
 
-        var response = await Client.GetAsync($"/permissions/{Guid.NewGuid()}");
+        var response = await Client.GetAsync($"/api/permissions/{Guid.NewGuid()}");
         var body = await AssertErrorAsync(response, HttpStatusCode.NotFound, "NOT_FOUND");
         Assert.Equal("ไม่พบสิทธิ์", body.GetProperty("message").GetString());
     }
@@ -66,7 +66,7 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var id = await PermissionIdAsync("role:read");
 
-        var response = await Client.PutAsJsonAsync($"/permissions/{id}",
+        var response = await Client.PutAsJsonAsync($"/api/permissions/{id}",
             new { nameTh = "  ดูรายการบทบาท  ", description = "  ใช้ดูหน้า role  ", isActive = false });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -79,14 +79,14 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal("ใช้ดูหน้า role", data.GetProperty("description").GetString());
         Assert.False(data.GetProperty("isActive").GetBoolean());
 
-        var inactive = await ReadJsonAsync(await Client.GetAsync("/permissions?isActive=false"));
+        var inactive = await ReadJsonAsync(await Client.GetAsync("/api/permissions?isActive=false"));
         Assert.Equal(["role:read"], Codes(inactive));
     }
 
     [Fact]
     public async Task Update_Unknown_Returns404() =>
         await AssertErrorAsync(
-            await Client.PutAsJsonAsync($"/permissions/{Guid.NewGuid()}", new { nameTh = "x", isActive = true }),
+            await Client.PutAsJsonAsync($"/api/permissions/{Guid.NewGuid()}", new { nameTh = "x", isActive = true }),
             HttpStatusCode.NotFound, "NOT_FOUND");
 
     [Fact]
@@ -94,7 +94,7 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var id = await PermissionIdAsync("role:read");
 
-        var body = await AssertErrorAsync(await Client.PutAsJsonAsync($"/permissions/{id}", new { }),
+        var body = await AssertErrorAsync(await Client.PutAsJsonAsync($"/api/permissions/{id}", new { }),
             HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.True(body.GetProperty("errors").TryGetProperty("nameTh", out _));
         Assert.True(body.GetProperty("errors").TryGetProperty("isActive", out _));
@@ -106,9 +106,9 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
         await SeedAsync();
         var id = await PermissionIdAsync("role:read");
 
-        await AssertErrorAsync(await Client.PostAsJsonAsync("/permissions", new { code = "x:y" }),
+        await AssertErrorAsync(await Client.PostAsJsonAsync("/api/permissions", new { code = "x:y" }),
             HttpStatusCode.MethodNotAllowed, "METHOD_NOT_ALLOWED");
-        await AssertErrorAsync(await Client.DeleteAsync($"/permissions/{id}"),
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/permissions/{id}"),
             HttpStatusCode.MethodNotAllowed, "METHOD_NOT_ALLOWED");
     }
 
@@ -122,17 +122,17 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
         var update = await PermissionIdAsync("role:update");
         var userRead = await PermissionIdAsync("user:read");
 
-        var first = await Client.PutAsJsonAsync($"/roles/{role.Id}/permissions", new { permissionIds = new[] { read, update, read } });
+        var first = await Client.PutAsJsonAsync($"/api/roles/{role.Id}/permissions", new { permissionIds = new[] { read, update, read } });
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         Assert.Equal(["role:read", "role:update"], PermissionCodes((await ReadJsonAsync(first)).GetProperty("data")));
 
-        var second = await Client.PutAsJsonAsync($"/roles/{role.Id}/permissions", new { permissionIds = new[] { update, userRead } });
+        var second = await Client.PutAsJsonAsync($"/api/roles/{role.Id}/permissions", new { permissionIds = new[] { update, userRead } });
         Assert.Equal(["role:update", "user:read"], PermissionCodes((await ReadJsonAsync(second)).GetProperty("data")));
 
-        var detail = (await ReadJsonAsync(await Client.GetAsync($"/roles/{role.Id}"))).GetProperty("data");
+        var detail = (await ReadJsonAsync(await Client.GetAsync($"/api/roles/{role.Id}"))).GetProperty("data");
         Assert.Equal(["role:update", "user:read"], PermissionCodes(detail));
 
-        var cleared = await Client.PutAsJsonAsync($"/roles/{role.Id}/permissions", new { permissionIds = Array.Empty<Guid>() });
+        var cleared = await Client.PutAsJsonAsync($"/api/roles/{role.Id}/permissions", new { permissionIds = Array.Empty<Guid>() });
         Assert.Empty(PermissionCodes((await ReadJsonAsync(cleared)).GetProperty("data")));
         Assert.False(await WithDbAsync(db => db.PermissionRoles.AnyAsync(pr => pr.RoleId == role.Id)));
     }
@@ -142,10 +142,10 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("sales");
         var read = await PermissionIdAsync("role:read");
-        await Client.PutAsJsonAsync($"/roles/{role.Id}/permissions", new { permissionIds = new[] { read } });
+        await Client.PutAsJsonAsync($"/api/roles/{role.Id}/permissions", new { permissionIds = new[] { read } });
         var unknown = Guid.NewGuid();
 
-        var response = await Client.PutAsJsonAsync($"/roles/{role.Id}/permissions", new { permissionIds = new[] { unknown } });
+        var response = await Client.PutAsJsonAsync($"/api/roles/{role.Id}/permissions", new { permissionIds = new[] { unknown } });
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Equal($"ไม่พบสิทธิ์: {unknown}", body.GetProperty("errors").GetProperty("permissionIds")[0].GetString());
@@ -159,14 +159,14 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
         var role = await AddRoleAsync("system_role", isSystem: true);
 
         await AssertErrorAsync(
-            await Client.PutAsJsonAsync($"/roles/{role.Id}/permissions", new { permissionIds = Array.Empty<Guid>() }),
+            await Client.PutAsJsonAsync($"/api/roles/{role.Id}/permissions", new { permissionIds = Array.Empty<Guid>() }),
             HttpStatusCode.Conflict, "SYSTEM_PROTECTED");
     }
 
     [Fact]
     public async Task SetRolePermissions_UnknownRole_Returns404() =>
         await AssertErrorAsync(
-            await Client.PutAsJsonAsync($"/roles/{Guid.NewGuid()}/permissions", new { permissionIds = Array.Empty<Guid>() }),
+            await Client.PutAsJsonAsync($"/api/roles/{Guid.NewGuid()}/permissions", new { permissionIds = Array.Empty<Guid>() }),
             HttpStatusCode.NotFound, "NOT_FOUND");
 
     // ===== ตัวช่วย =====

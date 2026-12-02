@@ -35,8 +35,12 @@ builder.Services.AddOpenApi(o => o
     })
     .AddOperationTransformer<ErrorExamplesTransformer>());
 builder.Services.AddControllers(o =>
+    {
         // ชื่อ query และชื่อใน errors เป็น camelCase เหมือน JSON
-        o.ModelMetadataDetailsProviders.Add(new CamelCaseBindingMetadataProvider()))
+        o.ModelMetadataDetailsProviders.Add(new CamelCaseBindingMetadataProvider());
+        // ทุก endpoint ขึ้นต้นด้วย /api
+        o.Conventions.Add(new RoutePrefixConvention("api"));
+    })
     // ให้ ErrorMessage และ Display ใน DTO แปลจาก Resources/Messages.*.resx
     .AddDataAnnotationsLocalization(o =>
         o.DataAnnotationLocalizerProvider = (_, factory) => factory.Create(typeof(Messages)))

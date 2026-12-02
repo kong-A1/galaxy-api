@@ -18,10 +18,10 @@ namespace galaxy_api.Tests;
 public class AuthorizationTests(ApiFactory factory) : ApiTestBase(factory)
 {
     [Theory]
-    [InlineData("/roles")]
-    [InlineData("/users")]
-    [InlineData("/permissions")]
-    [InlineData("/master-menus")]
+    [InlineData("/api/roles")]
+    [InlineData("/api/users")]
+    [InlineData("/api/permissions")]
+    [InlineData("/api/master-menus")]
     public async Task NoToken_Returns401WithErrorBody(string url)
     {
         var response = await CreateClient(null).GetAsync(url);
@@ -30,6 +30,15 @@ public class AuthorizationTests(ApiFactory factory) : ApiTestBase(factory)
         var body = await ReadJsonAsync(response);
         Assert.Equal("UNAUTHORIZED", body.GetProperty("code").GetString());
         Assert.Equal("กรุณาเข้าสู่ระบบ", body.GetProperty("message").GetString());
+    }
+
+    // ทุก endpoint ขึ้นต้นด้วย /api: path เดิมที่ไม่มี /api ต้องไม่เจอ
+    [Fact]
+    public async Task Routes_StartWithApi()
+    {
+        Assert.Equal(HttpStatusCode.OK, (await Client.GetAsync("/api/roles")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.GetAsync("/roles")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await Client.PostAsJsonAsync("/auth/login", new { })).StatusCode);
     }
 
     [Fact]
@@ -43,7 +52,7 @@ public class AuthorizationTests(ApiFactory factory) : ApiTestBase(factory)
 
         foreach (var token in new[] { tampered, expired, "garbage" })
         {
-            Assert.Equal(HttpStatusCode.Unauthorized, (await CreateClient(token).GetAsync("/roles")).StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, (await CreateClient(token).GetAsync("/api/roles")).StatusCode);
         }
     }
 
@@ -52,21 +61,21 @@ public class AuthorizationTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var client = CreateClient(Factory.CreateToken(["role:read"]));
 
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/roles")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/roles")).StatusCode);
 
-        var forbidden = await client.PostAsJsonAsync("/roles", new { code = "x", nameTh = "x" });
+        var forbidden = await client.PostAsJsonAsync("/api/roles", new { code = "x", nameTh = "x" });
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
         Assert.Equal("FORBIDDEN", (await ReadJsonAsync(forbidden)).GetProperty("code").GetString());
         Assert.Equal(0, await WithDbAsync(db => db.Roles.CountAsync()));
 
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/users")).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/master-menus")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/users")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/master-menus")).StatusCode);
     }
 
     [Fact]
     public async Task AuthEndpoints_AreOpenWithoutToken()
     {
-        var response = await CreateClient(null).PostAsJsonAsync("/auth/login", new { email = "x@test.local", password = "x" });
+        var response = await CreateClient(null).PostAsJsonAsync("/api/auth/login", new { email = "x@test.local", password = "x" });
 
         // ถึง service แล้ว (ไม่ใช่ถูกปฏิเสธเพราะไม่มี token)
         Assert.Equal("INVALID_CREDENTIALS", (await ReadJsonAsync(response)).GetProperty("code").GetString());
@@ -89,11 +98,11 @@ public class AuthorizationTests(ApiFactory factory) : ApiTestBase(factory)
         });
         var anonymous = CreateClient(null);
 
-        var login = await anonymous.PostAsJsonAsync("/auth/login", new { email = "boss@test.local", password = "Passw0rd!" });
+        var login = await anonymous.PostAsJsonAsync("/api/auth/login", new { email = "boss@test.local", password = "Passw0rd!" });
         var token = (await ReadJsonAsync(login)).GetProperty("data").GetProperty("accessToken").GetString()!;
 
         var client = CreateClient(token);
-        var created = await client.PostAsJsonAsync("/roles", new { code = "made_by_boss", nameTh = "ทดสอบ" });
+        var created = await client.PostAsJsonAsync("/api/roles", new { code = "made_by_boss", nameTh = "ทดสอบ" });
 
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var row = await WithDbAsync(db => db.Roles.SingleAsync(r => r.Code == "made_by_boss"));

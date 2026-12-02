@@ -18,7 +18,7 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var read = await PermissionIdAsync("menu:read");
 
-        var created = await Client.PostAsJsonAsync("/master-menus", new
+        var created = await Client.PostAsJsonAsync("/api/master-menus", new
         {
             code = "settings", nameTh = " ตั้งค่า ", route = "/settings", icon = "gear", sortOrder = 5, permissionIds = new[] { read, read }
         });
@@ -30,7 +30,7 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.True(data.GetProperty("isActive").GetBoolean());
         Assert.Equal(["menu:read"], PermissionCodes(data));
 
-        var got = await Client.GetAsync($"/master-menus/{data.GetProperty("id").GetGuid()}");
+        var got = await Client.GetAsync($"/api/master-menus/{data.GetProperty("id").GetGuid()}");
         Assert.Equal(["menu:read"], PermissionCodes((await ReadJsonAsync(got)).GetProperty("data")));
     }
 
@@ -42,7 +42,7 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
         await CreateAsync("users", parent, sortOrder: 20);
         await CreateAsync("roles", parent, sortOrder: 10);
 
-        var data = (await ReadJsonAsync(await Client.GetAsync("/master-menus"))).GetProperty("data");
+        var data = (await ReadJsonAsync(await Client.GetAsync("/api/master-menus"))).GetProperty("data");
 
         Assert.Equal(["other", "system"], data.EnumerateArray().Select(x => x.GetProperty("code").GetString()!).ToArray());
         var children = data[1].GetProperty("children").EnumerateArray().Select(x => x.GetProperty("code").GetString()!).ToArray();
@@ -56,7 +56,7 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         await CreateAsync("home", route: "/home");
 
-        var response = await Client.PostAsJsonAsync("/master-menus", new
+        var response = await Client.PostAsJsonAsync("/api/master-menus", new
         {
             code = field == "code" ? "home" : "home2",
             nameTh = "หน้าแรก",
@@ -74,15 +74,15 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
         var sub = await CreateAsync("sub", top);
         var unknown = Guid.NewGuid();
 
-        var deep = await Client.PostAsJsonAsync("/master-menus", new { code = "deep", nameTh = "x", parentId = sub });
+        var deep = await Client.PostAsJsonAsync("/api/master-menus", new { code = "deep", nameTh = "x", parentId = sub });
         var body = await AssertErrorAsync(deep, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Equal("เมนูแม่ต้องเป็นเมนูระดับบนสุด และเลือกตัวเองไม่ได้", body.GetProperty("errors").GetProperty("parentId")[0].GetString());
 
-        var noParent = await Client.PostAsJsonAsync("/master-menus", new { code = "x1", nameTh = "x", parentId = unknown });
+        var noParent = await Client.PostAsJsonAsync("/api/master-menus", new { code = "x1", nameTh = "x", parentId = unknown });
         body = await AssertErrorAsync(noParent, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Equal($"ไม่พบเมนู: {unknown}", body.GetProperty("errors").GetProperty("parentId")[0].GetString());
 
-        var noPermission = await Client.PostAsJsonAsync("/master-menus", new { code = "x2", nameTh = "x", permissionIds = new[] { unknown } });
+        var noPermission = await Client.PostAsJsonAsync("/api/master-menus", new { code = "x2", nameTh = "x", permissionIds = new[] { unknown } });
         body = await AssertErrorAsync(noPermission, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Equal($"ไม่พบสิทธิ์: {unknown}", body.GetProperty("errors").GetProperty("permissionIds")[0].GetString());
 
@@ -92,7 +92,7 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task Create_InvalidFields_Returns400WithCamelCaseErrors()
     {
-        var response = await Client.PostAsJsonAsync("/master-menus", new { code = "Bad Code", nameTh = "", sortOrder = -1 });
+        var response = await Client.PostAsJsonAsync("/api/master-menus", new { code = "Bad Code", nameTh = "", sortOrder = -1 });
 
         var errors = (await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED")).GetProperty("errors");
         Assert.True(errors.TryGetProperty("code", out _));
@@ -107,7 +107,7 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
         var update = await PermissionIdAsync("menu:update");
         var id = await CreateAsync("home", permissionIds: [read]);
 
-        var response = await Client.PutAsJsonAsync($"/master-menus/{id}", new
+        var response = await Client.PutAsJsonAsync($"/api/master-menus/{id}", new
         {
             nameTh = "หน้าแรกใหม่", nameEn = "Home", route = "/new", sortOrder = 3, isActive = false, permissionIds = new[] { update }
         });
@@ -127,11 +127,11 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
         await CreateAsync("a1", a);
         var b = await CreateAsync("b");
 
-        var underB = await Client.PutAsJsonAsync($"/master-menus/{a}", new { nameTh = "a", isActive = true, parentId = b });
+        var underB = await Client.PutAsJsonAsync($"/api/master-menus/{a}", new { nameTh = "a", isActive = true, parentId = b });
         var body = await AssertErrorAsync(underB, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Equal("เมนูนี้มีเมนูย่อยอยู่ จึงย้ายไปเป็นเมนูย่อยไม่ได้", body.GetProperty("errors").GetProperty("parentId")[0].GetString());
 
-        var self = await Client.PutAsJsonAsync($"/master-menus/{b}", new { nameTh = "b", isActive = true, parentId = b });
+        var self = await Client.PutAsJsonAsync($"/api/master-menus/{b}", new { nameTh = "b", isActive = true, parentId = b });
         await AssertErrorAsync(self, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
     }
 
@@ -141,14 +141,14 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
         var parent = await CreateAsync("parent");
         var child = await CreateAsync("child", parent);
 
-        await AssertErrorAsync(await Client.DeleteAsync($"/master-menus/{parent}"), HttpStatusCode.Conflict, "IN_USE");
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/master-menus/{parent}"), HttpStatusCode.Conflict, "IN_USE");
 
-        var deletedChild = await Client.DeleteAsync($"/master-menus/{child}");
+        var deletedChild = await Client.DeleteAsync($"/api/master-menus/{child}");
         Assert.Equal(HttpStatusCode.OK, deletedChild.StatusCode);
         Assert.Equal("child", (await ReadJsonAsync(deletedChild)).GetProperty("data").GetProperty("code").GetString());
 
-        Assert.Equal(HttpStatusCode.OK, (await Client.DeleteAsync($"/master-menus/{parent}")).StatusCode);
-        await AssertErrorAsync(await Client.GetAsync($"/master-menus/{parent}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        Assert.Equal(HttpStatusCode.OK, (await Client.DeleteAsync($"/api/master-menus/{parent}")).StatusCode);
+        await AssertErrorAsync(await Client.GetAsync($"/api/master-menus/{parent}"), HttpStatusCode.NotFound, "NOT_FOUND");
 
         await CreateAsync("parent");
     }
@@ -157,9 +157,9 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
     public async Task UnknownMenu_Returns404()
     {
         var id = Guid.NewGuid();
-        await AssertErrorAsync(await Client.GetAsync($"/master-menus/{id}"), HttpStatusCode.NotFound, "NOT_FOUND");
-        await AssertErrorAsync(await Client.PutAsJsonAsync($"/master-menus/{id}", new { nameTh = "x", isActive = true }), HttpStatusCode.NotFound, "NOT_FOUND");
-        await AssertErrorAsync(await Client.DeleteAsync($"/master-menus/{id}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertErrorAsync(await Client.GetAsync($"/api/master-menus/{id}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertErrorAsync(await Client.PutAsJsonAsync($"/api/master-menus/{id}", new { nameTh = "x", isActive = true }), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/master-menus/{id}"), HttpStatusCode.NotFound, "NOT_FOUND");
     }
 
     // ===== ตัวช่วย =====
@@ -167,7 +167,7 @@ public class MasterMenusApiTests(ApiFactory factory) : ApiTestBase(factory)
     private async Task<Guid> CreateAsync(
         string code, Guid? parentId = null, string? route = null, int sortOrder = 0, Guid[]? permissionIds = null)
     {
-        var response = await Client.PostAsJsonAsync("/master-menus", new
+        var response = await Client.PostAsJsonAsync("/api/master-menus", new
         {
             code, nameTh = code, route, sortOrder, parentId, permissionIds = permissionIds ?? []
         });

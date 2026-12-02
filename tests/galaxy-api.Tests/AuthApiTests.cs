@@ -118,7 +118,7 @@ public class AuthApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task Login_MissingFields_Returns400()
     {
-        var response = await Client.PostAsJsonAsync("/auth/login", new { });
+        var response = await Client.PostAsJsonAsync("/api/auth/login", new { });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var errors = (await ReadJsonAsync(response)).GetProperty("errors");
@@ -195,7 +195,7 @@ public class AuthApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task Refresh_MissingToken_Returns400()
     {
-        var response = await Client.PostAsJsonAsync("/auth/refresh", new { });
+        var response = await Client.PostAsJsonAsync("/api/auth/refresh", new { });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.True((await ReadJsonAsync(response)).GetProperty("errors").TryGetProperty("refreshToken", out _));
@@ -227,16 +227,16 @@ public class AuthApiTests(ApiFactory factory) : ApiTestBase(factory)
     // ===== ตัวช่วย =====
 
     private Task<HttpResponseMessage> LogoutAsync(string refreshToken) =>
-        Client.PostAsJsonAsync("/auth/logout", new { refreshToken });
+        Client.PostAsJsonAsync("/api/auth/logout", new { refreshToken });
 
     private Task<HttpResponseMessage> RefreshAsync(string refreshToken) =>
-        Client.PostAsJsonAsync("/auth/refresh", new { refreshToken });
+        Client.PostAsJsonAsync("/api/auth/refresh", new { refreshToken });
 
     private async Task<JsonElement> LoginDataAsync(string email) =>
         (await ReadJsonAsync(await LoginAsync(email))).GetProperty("data");
 
     private Task<HttpResponseMessage> LoginAsync(string email, string password = Password) =>
-        Client.PostAsJsonAsync("/auth/login", new { email, password });
+        Client.PostAsJsonAsync("/api/auth/login", new { email, password });
 
     private Task<User> AddUserAsync(string email, bool isActive = true) =>
         WithDbAsync(async db =>

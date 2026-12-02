@@ -34,9 +34,9 @@ public class MenuSchemaTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task DuplicateRoute_IsRejectedByTheDatabase()
     {
-        await AddMenuAsync("roles", "/roles");
+        await AddMenuAsync("roles", "/api/roles");
 
-        await Assert.ThrowsAsync<DbUpdateException>(() => AddMenuAsync("roles_copy", "/roles"));
+        await Assert.ThrowsAsync<DbUpdateException>(() => AddMenuAsync("roles_copy", "/api/roles"));
     }
 
     [Fact]
@@ -51,14 +51,14 @@ public class MenuSchemaTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task RouteOfDeletedMenu_CanBeReused()
     {
-        await AddMenuAsync("roles", "/roles");
+        await AddMenuAsync("roles", "/api/roles");
         await WithDbAsync(async db =>
         {
             db.MasterMenus.Remove(await db.MasterMenus.SingleAsync()); // AuditInterceptor เปลี่ยนเป็น soft delete
             return await db.SaveChangesAsync();
         });
 
-        await AddMenuAsync("roles_new", "/roles");
+        await AddMenuAsync("roles_new", "/api/roles");
 
         Assert.Equal(1, await WithDbAsync(db => db.MasterMenus.CountAsync()));
     }
