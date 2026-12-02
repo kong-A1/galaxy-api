@@ -5,6 +5,7 @@
   <data name="ROLE"><value>Role</value></data>
   <data name="USER"><value>User</value></data>
   <data name="PERMISSION"><value>Permission</value></data>
+  <data name="MASTER_MENU"><value>Menu</value></data>
 
   <!-- Success -->
   <data name="OK"><value>OK</value></data>
@@ -54,6 +55,12 @@
   <data name="FIELD_ROLE_IDS"><value>Roles</value></data>
   <data name="FIELD_MODULE"><value>Module</value></data>
   <data name="FIELD_DESCRIPTION"><value>Description</value></data>
+  <data name="FIELD_ROUTE"><value>Route</value></data>
+  <data name="FIELD_ICON"><value>Icon</value></data>
+  <data name="FIELD_SORT_ORDER"><value>Sort order</value></data>
+  <data name="FIELD_PARENT_ID"><value>Parent menu</value></data>
+  <data name="PARENT_NOT_TOP_LEVEL"><value>The parent must be a top-level menu and cannot be the menu itself</value></data>
+  <data name="PARENT_HAS_CHILDREN"><value>This menu has sub-menus, so it cannot become a sub-menu</value></data>
   <data name="FIELD_PERMISSION_IDS"><value>Permissions</value></data>
   <data name="FIELD_PAGE_SIZE"><value>Page size</value></data>
   <data name="FIELD_RANGE"><value>{0} must be between {1} and {2}</value></data>

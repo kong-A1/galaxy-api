@@ -5,6 +5,7 @@
   <data name="ROLE"><value>บทบาท</value></data>
   <data name="USER"><value>ผู้ใช้</value></data>
   <data name="PERMISSION"><value>สิทธิ์</value></data>
+  <data name="MASTER_MENU"><value>เมนู</value></data>
 
   <!-- สำเร็จ -->
   <data name="OK"><value>สำเร็จ</value></data>
@@ -54,6 +55,12 @@
   <data name="FIELD_ROLE_IDS"><value>บทบาท</value></data>
   <data name="FIELD_MODULE"><value>กลุ่มสิทธิ์</value></data>
   <data name="FIELD_DESCRIPTION"><value>คำอธิบาย</value></data>
+  <data name="FIELD_ROUTE"><value>เส้นทาง (route)</value></data>
+  <data name="FIELD_ICON"><value>ไอคอน</value></data>
+  <data name="FIELD_SORT_ORDER"><value>ลำดับ</value></data>
+  <data name="FIELD_PARENT_ID"><value>เมนูแม่</value></data>
+  <data name="PARENT_NOT_TOP_LEVEL"><value>เมนูแม่ต้องเป็นเมนูระดับบนสุด และเลือกตัวเองไม่ได้</value></data>
+  <data name="PARENT_HAS_CHILDREN"><value>เมนูนี้มีเมนูย่อยอยู่ จึงย้ายไปเป็นเมนูย่อยไม่ได้</value></data>
   <data name="FIELD_PERMISSION_IDS"><value>สิทธิ์</value></data>
   <data name="FIELD_PAGE_SIZE"><value>จำนวนต่อหน้า</value></data>
   <data name="FIELD_RANGE"><value>{0}ต้องอยู่ระหว่าง {1} ถึง {2}</value></data>

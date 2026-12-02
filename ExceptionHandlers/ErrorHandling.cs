@@ -23,7 +23,9 @@ public class ErrorHandling(IStringLocalizer<Messages> text)
         if (failure.Field is not null)
         {
             var field = JsonNamingPolicy.CamelCase.ConvertName(failure.Field);
-            var message = text[MessageKeys.NotFoundValues, text[failure.FieldResource!].Value, string.Join(", ", failure.Values ?? [])].Value;
+            var message = failure.FieldMessage is not null
+                ? text[failure.FieldMessage].Value
+                : text[MessageKeys.NotFoundValues, text[failure.FieldResource!].Value, string.Join(", ", failure.Values ?? [])].Value;
 
             return Create(http, failure.Error, errors: new Dictionary<string, string[]> { [field] = [message] });
         }
