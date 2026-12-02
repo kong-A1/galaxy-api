@@ -33,25 +33,7 @@ builder.Services.AddOpenApi(o => o
         });
         return Task.CompletedTask;
     })
-    .AddOperationTransformer<ErrorExamplesTransformer>()
-    .AddOperationTransformer((operation, context, ct) =>
-{
-    operation.Parameters ??= [];
-    operation.Parameters.Add(new OpenApiParameter
-    {
-        Name = "Accept-Language",
-        In = ParameterLocation.Header,
-        Required = false,
-        Description = "th หรือ en (ไม่ส่ง = th)",
-        Schema = new OpenApiSchema
-        {
-            Type = JsonSchemaType.String,
-            Enum = ["th", "en"],
-            Default = "th"
-        }
-    });
-    return Task.CompletedTask;
-}));
+    .AddOperationTransformer<ErrorExamplesTransformer>());
 builder.Services.AddControllers(o =>
         // ชื่อ query และชื่อใน errors เป็น camelCase เหมือน JSON
         o.ModelMetadataDetailsProviders.Add(new CamelCaseBindingMetadataProvider()))
@@ -145,7 +127,38 @@ app.UseStatusCodePages(StatusCodeErrorHandler.WriteAsync);   // 404/405/415 ท�
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi().AllowAnonymous();
-    app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Galaxy API v1"));
+    app.UseSwaggerUI(o =>
+    {
+        o.SwaggerEndpoint("/openapi/v1.json", "Galaxy API v1");
+
+        // เลือกภาษา (Accept-Language) ครั้งเดียว วางไว้ใต้ปุ่ม Authorize แล้วแนบให้ทุกคำขอ (จำค่าไว้ในเบราว์เซอร์)
+        o.HeadContent = """
+            <script>
+              window.addEventListener('DOMContentLoaded', function () {
+                var select = document.createElement('select');
+                select.id = 'lang-select';
+                select.title = 'Accept-Language';
+                select.style.padding = '4px 8px';
+                select.innerHTML = '<option value="th">ภาษา: ไทย (th)</option><option value="en">Language: English (en)</option>';
+                select.value = localStorage.getItem('swagger-lang') || 'th';
+                select.onchange = function () { localStorage.setItem('swagger-lang', select.value); };
+
+                var box = document.createElement('div');
+                box.style.cssText = 'display:flex;justify-content:flex-end;margin-top:10px;';
+                box.appendChild(select);
+
+                // Swagger UI วาดหน้าทีหลัง จึงรอจนเจอปุ่ม Authorize และวางใหม่ถ้าถูกวาดทับ
+                function place() {
+                  var button = document.querySelector('.auth-wrapper');
+                  if (button && !box.isConnected) button.parentNode.insertBefore(box, button.nextSibling);
+                }
+                place();
+                new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
+              });
+            </script>
+            """;
+        o.UseRequestInterceptor("(req) => { req.headers['Accept-Language'] = localStorage.getItem('swagger-lang') || 'th'; return req; }");
+    });
 }
 
 app.UseHttpsRedirection();
