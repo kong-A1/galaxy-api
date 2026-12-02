@@ -6,6 +6,8 @@ using galaxy_api.OpenApi;
 using galaxy_api.Resources;
 using Microsoft.AspNetCore.Mvc;
 
+using galaxy_api.Authorization;
+
 namespace galaxy_api.Controllers;
 
 [Route("users")]
@@ -15,6 +17,7 @@ public class UsersController(IUserService userService) : ApiController
     private const string Resource = MessageKeys.User;
 
     [HttpGet]
+    [HasPermission("user:read")]
     public async Task<ActionResult<ApiResponse<List<UserResponse>>>> GetUsers(
         [FromQuery] UserListRequest request, CancellationToken ct)
     {
@@ -23,6 +26,7 @@ public class UsersController(IUserService userService) : ApiController
     }
 
     [HttpGet("{id:guid}")]
+    [HasPermission("user:read")]
     [ApiErrors(Resource, nameof(ErrorStatus.NotFound))]
     public async Task<ActionResult<ApiResponse<UserResponse>>> GetUserById(Guid id, CancellationToken ct)
     {
@@ -31,6 +35,7 @@ public class UsersController(IUserService userService) : ApiController
     }
 
     [HttpPost]
+    [HasPermission("user:create")]
     [ApiErrors(Resource, nameof(ErrorStatus.AlreadyExists))]
     public async Task<ActionResult<ApiResponse<UserResponse>>> CreateUser(CreateUserRequest request, CancellationToken ct)
     {
@@ -39,6 +44,7 @@ public class UsersController(IUserService userService) : ApiController
     }
 
     [HttpPut("{id:guid}")]
+    [HasPermission("user:update")]
     [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.AlreadyExists), nameof(ErrorStatus.LastSuperAdmin))]
     public async Task<ActionResult<ApiResponse<UserResponse>>> UpdateUser(Guid id, UpdateUserRequest request, CancellationToken ct)
     {
@@ -47,6 +53,7 @@ public class UsersController(IUserService userService) : ApiController
     }
 
     [HttpDelete("{id:guid}")]
+    [HasPermission("user:delete")]
     [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.LastSuperAdmin))]
     public async Task<ActionResult<ApiResponse<UserResponse>>> DeleteUser(Guid id, CancellationToken ct)
     {

@@ -5,6 +5,8 @@ using galaxy_api.Dtos.Requests;
 using galaxy_api.Dtos.Responses;
 using galaxy_api.Dtos.Common;
 using galaxy_api.OpenApi;
+using galaxy_api.Authorization;
+
 namespace galaxy_api.Controllers;
 
 [Route("roles")]
@@ -14,6 +16,7 @@ public class RolesController(IRoleService roleService) : ApiController
     private const string Resource = MessageKeys.Role;
 
     [HttpGet]
+    [HasPermission("role:read")]
     public async Task<ActionResult<ApiResponse<List<RoleResponse>>>> GetRoles(
         [FromQuery] RoleListRequest request, CancellationToken ct)
     {
@@ -23,6 +26,7 @@ public class RolesController(IRoleService roleService) : ApiController
 
     // สร้างทีละรายการ
     [HttpPost]
+    [HasPermission("role:create")]
     [ApiErrors(Resource, nameof(ErrorStatus.AlreadyExists))]
     public async Task<ActionResult<ApiResponse<RoleResponse>>> CreateRole(CreateRoleItem request, CancellationToken ct)
     {
@@ -32,6 +36,7 @@ public class RolesController(IRoleService roleService) : ApiController
 
     // สร้างหลายรายการพร้อมกัน (สำเร็จทั้งหมด หรือไม่บันทึกเลย)
     [HttpPost("batch")]
+    [HasPermission("role:create")]
     [ApiErrors(Resource, nameof(ErrorStatus.AlreadyExists))]
     public async Task<ActionResult<ApiResponse<List<RoleResponse>>>> CreateRoles(CreateRolesRequest request, CancellationToken ct)
     {
@@ -40,6 +45,7 @@ public class RolesController(IRoleService roleService) : ApiController
     }
 
     [HttpGet("{id:guid}")]
+    [HasPermission("role:read")]
     [ApiErrors(Resource, nameof(ErrorStatus.NotFound))]
     public async Task<ActionResult<ApiResponse<RoleDetailResponse>>> GetRoleById(Guid id, CancellationToken ct)
     {
@@ -48,6 +54,7 @@ public class RolesController(IRoleService roleService) : ApiController
     }
 
     [HttpPut("{id:guid}")]
+    [HasPermission("role:update")]
     [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.SystemProtected), nameof(ErrorStatus.SuperAdminProtected))]
     public async Task<ActionResult<ApiResponse<RoleResponse>>> UpdateRole(Guid id, UpdateRoleRequest request, CancellationToken ct)
     {
@@ -56,6 +63,7 @@ public class RolesController(IRoleService roleService) : ApiController
     }
 
     [HttpDelete("{id:guid}")]
+    [HasPermission("role:delete")]
     [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.SystemProtected), nameof(ErrorStatus.SuperAdminProtected), nameof(ErrorStatus.InUse))]
     public async Task<ActionResult<ApiResponse<RoleResponse>>> DeleteRole(Guid id, CancellationToken ct)
     {
@@ -65,6 +73,7 @@ public class RolesController(IRoleService roleService) : ApiController
 
     // กำหนด permission ให้ role แทนที่ทั้งชุด
     [HttpPut("{id:guid}/permissions")]
+    [HasPermission("role:update")]
     [ApiErrors(Resource, nameof(ErrorStatus.NotFound), nameof(ErrorStatus.SystemProtected))]
     public async Task<ActionResult<ApiResponse<RoleDetailResponse>>> SetPermissions(
         Guid id, RolePermissionsRequest request, CancellationToken ct)

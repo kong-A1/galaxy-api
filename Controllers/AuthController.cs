@@ -4,11 +4,13 @@ using galaxy_api.Dtos.Responses;
 using galaxy_api.Interfaces;
 using galaxy_api.OpenApi;
 using galaxy_api.Resources;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace galaxy_api.Controllers;
 
 [Route("auth")]
+[AllowAnonymous]
 public class AuthController(IAuthService authService) : ApiController
 {
     private const string Resource = MessageKeys.Resource;

@@ -10,8 +10,23 @@ namespace galaxy_api.Tests.Infrastructure;
 [Collection("api")]
 public abstract class ApiTestBase(ApiFactory factory) : IAsyncLifetime
 {
-    // ไม่ส่ง Accept-Language = ภาษาไทย
-    protected HttpClient Client { get; } = factory.CreateClient();
+    // ส่ง token ของผู้ดูแลสูงสุดทุกคำขอ (ไม่ส่ง Accept-Language = ภาษาไทย)
+    protected HttpClient Client { get; } = CreateClient(factory, factory.CreateToken(superAdmin: true));
+
+    // client ที่ส่ง token ตามที่ระบุ (null = ไม่ส่ง token)
+    protected HttpClient CreateClient(string? token) => CreateClient(factory, token);
+
+    private static HttpClient CreateClient(ApiFactory factory, string? token)
+    {
+        var client = factory.CreateClient();
+        if (token is not null)
+        {
+            client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+        }
+        return client;
+    }
+
+    protected ApiFactory Factory => factory;
 
     public Task InitializeAsync() => factory.ResetDatabaseAsync();
 
