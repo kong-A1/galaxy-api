@@ -130,38 +130,19 @@ app.UseStatusCodePages(StatusCodeErrorHandler.WriteAsync);   // 404/405/415 ท�
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
+    // หน้าหลัก (/), หน้า login และสคริปต์ของ Swagger อยู่ใน wwwroot เฉพาะตอนพัฒนา
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+
     app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(o =>
     {
         o.SwaggerEndpoint("/openapi/v1.json", "Galaxy API v1");
 
-        // เลือกภาษา (Accept-Language) ครั้งเดียว วางไว้ใต้ปุ่ม Authorize แล้วแนบให้ทุกคำขอ (จำค่าไว้ในเบราว์เซอร์)
-        o.HeadContent = """
-            <script>
-              window.addEventListener('DOMContentLoaded', function () {
-                var select = document.createElement('select');
-                select.id = 'lang-select';
-                select.title = 'Accept-Language';
-                select.style.padding = '4px 8px';
-                select.innerHTML = '<option value="th">ภาษา: ไทย (th)</option><option value="en">Language: English (en)</option>';
-                select.value = localStorage.getItem('swagger-lang') || 'th';
-                select.onchange = function () { localStorage.setItem('swagger-lang', select.value); };
-
-                var box = document.createElement('div');
-                box.style.cssText = 'display:flex;justify-content:flex-end;margin-top:10px;';
-                box.appendChild(select);
-
-                // Swagger UI วาดหน้าทีหลัง จึงรอจนเจอปุ่ม Authorize และวางใหม่ถ้าถูกวาดทับ
-                function place() {
-                  var button = document.querySelector('.auth-wrapper');
-                  if (button && !box.isConnected) button.parentNode.insertBefore(box, button.nextSibling);
-                }
-                place();
-                new MutationObserver(place).observe(document.body, { childList: true, subtree: true });
-              });
-            </script>
-            """;
-        o.UseRequestInterceptor("(req) => { req.headers['Accept-Language'] = localStorage.getItem('swagger-lang') || 'th'; return req; }");
+        // ต้อง login ก่อน, แนบ token และภาษาให้ทุกคำขอ, มีปุ่มออกจากระบบ (ดู wwwroot/swagger-custom.js)
+        o.InjectJavascript("/swagger-custom.js");
+        // ต้องเขียนแบบมีปีกกาและ return (Swagger อ่านฟังก์ชันแบบสั้นที่ไม่มีปีกกาไม่ได้)
+        o.UseRequestInterceptor("(req) => { return window.galaxySwagger.intercept(req); }");
     });
 }
 
