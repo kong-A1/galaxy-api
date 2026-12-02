@@ -6,6 +6,7 @@ using galaxy_api.Dtos.Responses;
 using galaxy_api.Dtos.Requests;
 using galaxy_api.Entities;
 using galaxy_api.Extensions;
+using galaxy_api.Resources;
 using Npgsql;
 
 namespace galaxy_api.Services;
@@ -47,10 +48,16 @@ public class RoleService(AppDbContext db) : IRoleService
     }
 
     // ทีละรายการ: ใช้ขั้นตอนเดียวกับแบบหลายรายการ
-    public Task<CreateRolesResult> CreateRoleAsync(CreateRoleItem request, CancellationToken ct) =>
-        CreateRolesAsync(new CreateRolesRequest { Roles = [request] }, ct);
+    public async Task<ServiceResult<RoleResponse>> CreateRoleAsync(CreateRoleItem request, CancellationToken ct)
+    {
+        var result = await CreateRolesAsync(new CreateRolesRequest { Roles = [request] }, ct);
 
-    public async Task<CreateRolesResult> CreateRolesAsync(CreateRolesRequest request, CancellationToken ct)
+        return result.IsSuccess
+            ? result.Data![0]
+            : result.Failure!;
+    }
+
+    public async Task<ServiceResult<List<RoleResponse>>> CreateRolesAsync(CreateRolesRequest request, CancellationToken ct)
     {
         var roles = request.Roles
             .Select(x => new Role
@@ -80,27 +87,28 @@ public class RoleService(AppDbContext db) : IRoleService
                 .Select(x => x.Code)
                 .ToListAsync(ct);
 
-            return new CreateRolesResult([], duplicates);
+            return ErrorStatus.AlreadyExists.WithValues(duplicates);
         }
 
-        var created = roles.Select(ToResponse).ToList();
-
-        return new CreateRolesResult(created, []);
+        return roles.Select(ToResponse).ToList();
     }
 
-    public async Task<RoleDetailResponse?> GetRoleByIdAsync(Guid id, CancellationToken ct)
+    public async Task<ServiceResult<RoleDetailResponse>> GetRoleByIdAsync(Guid id, CancellationToken ct)
     {
         var role = await db.Roles.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return role is null ? null : await ToDetailAsync(role, ct);
+
+        return role is null
+            ? ErrorStatus.NotFound
+            : await ToDetailAsync(role, ct);
     }
 
     // แทนที่ permission ของ role ทั้งชุด
-    public async Task<SetRolePermissionsResult> SetPermissionsAsync(
+    public async Task<ServiceResult<RoleDetailResponse>> SetPermissionsAsync(
         Guid id, RolePermissionsRequest request, CancellationToken ct)
     {
         var role = await FindRoleAsync(id, ct);
-        if (role is null) return new SetRolePermissionsResult(SetRolePermissionsStatus.NotFound);
-        if (role.IsSystem) return new SetRolePermissionsResult(SetRolePermissionsStatus.SystemRole);
+        if (role is null) return ErrorStatus.NotFound;
+        if (role.IsSystem) return ErrorStatus.SystemProtected;
 
         var permissionIds = request.PermissionIds.Distinct().ToList();
 
@@ -111,7 +119,8 @@ public class RoleService(AppDbContext db) : IRoleService
         var missing = permissionIds.Except(found).ToList();
         if (missing.Count > 0)
         {
-            return new SetRolePermissionsResult(SetRolePermissionsStatus.PermissionsNotFound, MissingPermissionIds: missing);
+            return ServiceFailure.MissingReferences(
+                nameof(RolePermissionsRequest.PermissionIds), MessageKeys.Permission, missing);
         }
 
         var current = await db.PermissionRoles.Where(pr => pr.RoleId == id).ToListAsync(ct);
@@ -122,30 +131,30 @@ public class RoleService(AppDbContext db) : IRoleService
 
         await db.SaveChangesAsync(ct);
 
-        return new SetRolePermissionsResult(SetRolePermissionsStatus.Updated, await ToDetailAsync(role, ct));
+        return await ToDetailAsync(role, ct);
     }
 
-    public async Task<UpdateRoleResult> UpdateRoleAsync(Guid id, UpdateRoleRequest request, CancellationToken ct)
+    public async Task<ServiceResult<RoleResponse>> UpdateRoleAsync(Guid id, UpdateRoleRequest request, CancellationToken ct)
     {
         // 1. หา role
         var role = await FindRoleAsync(id, ct);
 
         if (role is null)
         {
-            return new UpdateRoleResult(UpdateRoleStatus.NotFound);
+            return ErrorStatus.NotFound;
         }
 
         // 2. ตรวจกติกา
         if (role.IsSystem)
         {
-            return new UpdateRoleResult(UpdateRoleStatus.SystemRole);
+            return ErrorStatus.SystemProtected;
         }
 
         var isActive = request.IsActive!.Value;
 
         if (role.IsSuperAdmin && !isActive)
         {
-            return new UpdateRoleResult(UpdateRoleStatus.CannotDisableSuperAdmin);
+            return ErrorStatus.SuperAdminProtected;
         }
 
         // 3. แก้ค่า แล้วบันทึก
@@ -156,30 +165,28 @@ public class RoleService(AppDbContext db) : IRoleService
         await db.SaveChangesAsync(ct);
 
         // 4. ส่งผลกลับ
-        return new UpdateRoleResult(
-            UpdateRoleStatus.Updated,
-            ToResponse(role));
+        return ToResponse(role);
     }
 
-    public async Task<DeleteRoleResult> DeleteRoleAsync(Guid id, CancellationToken ct)
+    public async Task<ServiceResult<RoleResponse>> DeleteRoleAsync(Guid id, CancellationToken ct)
     {
         // 1. หา role
         var role = await FindRoleAsync(id, ct);
 
         if (role is null)
         {
-            return new DeleteRoleResult(DeleteRoleStatus.NotFound);
+            return ErrorStatus.NotFound;
         }
 
         // 2. ตรวจกติกา
         if (role.IsSystem)
         {
-            return new DeleteRoleResult(DeleteRoleStatus.SystemRole);
+            return ErrorStatus.SystemProtected;
         }
 
         if (role.IsSuperAdmin)
         {
-            return new DeleteRoleResult(DeleteRoleStatus.SuperAdminRole);
+            return ErrorStatus.SuperAdminProtected;
         }
 
         var hasUsers = await db.UserRoles.AnyAsync(
@@ -188,14 +195,14 @@ public class RoleService(AppDbContext db) : IRoleService
 
         if (hasUsers)
         {
-            return new DeleteRoleResult(DeleteRoleStatus.HasUsers);
+            return ErrorStatus.InUse;
         }
 
         // 3. ลบ (interceptor เปลี่ยนเป็น soft delete)
         db.Roles.Remove(role);
         await db.SaveChangesAsync(ct);
 
-        return new DeleteRoleResult(DeleteRoleStatus.Deleted, ToResponse(role));
+        return ToResponse(role);
     }
 
     // หา role เพื่อแก้หรือลบ (ติดตามการแก้ไข เพื่อให้ SaveChanges บันทึกได้)

@@ -50,18 +50,20 @@ public class PermissionService(AppDbContext db) : IPermissionService
         return new PagedResult<PermissionResponse>(items, new PageMeta(request.Page, request.PageSize, total));
     }
 
-    public async Task<PermissionResponse?> GetPermissionByIdAsync(Guid id, CancellationToken ct)
+    public async Task<ServiceResult<PermissionResponse>> GetPermissionByIdAsync(Guid id, CancellationToken ct)
     {
         var permission = await db.Permissions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return permission is null ? null : PermissionResponse.From(permission);
+
+        return permission is null
+            ? ErrorStatus.NotFound
+            : PermissionResponse.From(permission);
     }
 
-    // null = ไม่พบ
-    public async Task<PermissionResponse?> UpdatePermissionAsync(
+    public async Task<ServiceResult<PermissionResponse>> UpdatePermissionAsync(
         Guid id, UpdatePermissionRequest request, CancellationToken ct)
     {
         var permission = await db.Permissions.SingleOrDefaultAsync(x => x.Id == id, ct);
-        if (permission is null) return null;
+        if (permission is null) return ErrorStatus.NotFound;
 
         permission.NameTh = request.NameTh.Trim();
         permission.NameEn = request.NameEn.TrimToNull();

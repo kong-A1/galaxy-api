@@ -7,10 +7,10 @@ namespace galaxy_api.Interfaces;
 public interface IRoleService
 {
     Task<PagedResult<RoleResponse>> GetRolesAsync(RoleListRequest request, CancellationToken ct);
-    Task<CreateRolesResult> CreateRoleAsync(CreateRoleItem request, CancellationToken ct);
-    Task<CreateRolesResult> CreateRolesAsync(CreateRolesRequest request, CancellationToken ct);
-    Task<RoleDetailResponse?> GetRoleByIdAsync(Guid id, CancellationToken ct);
-    Task<SetRolePermissionsResult> SetPermissionsAsync(Guid id, RolePermissionsRequest request, CancellationToken ct);
-    Task<UpdateRoleResult> UpdateRoleAsync(Guid id, UpdateRoleRequest request, CancellationToken ct);
-    Task<DeleteRoleResult> DeleteRoleAsync(Guid id, CancellationToken ct);
+    Task<ServiceResult<RoleResponse>> CreateRoleAsync(CreateRoleItem request, CancellationToken ct);
+    Task<ServiceResult<List<RoleResponse>>> CreateRolesAsync(CreateRolesRequest request, CancellationToken ct);
+    Task<ServiceResult<RoleDetailResponse>> GetRoleByIdAsync(Guid id, CancellationToken ct);
+    Task<ServiceResult<RoleDetailResponse>> SetPermissionsAsync(Guid id, RolePermissionsRequest request, CancellationToken ct);
+    Task<ServiceResult<RoleResponse>> UpdateRoleAsync(Guid id, UpdateRoleRequest request, CancellationToken ct);
+    Task<ServiceResult<RoleResponse>> DeleteRoleAsync(Guid id, CancellationToken ct);
 }

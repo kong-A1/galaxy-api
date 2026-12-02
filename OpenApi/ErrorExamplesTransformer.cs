@@ -25,17 +25,16 @@ public class ErrorExamplesTransformer(IStringLocalizerFactory factory) : IOpenAp
         var declared = context.Description.ActionDescriptor.EndpointMetadata
             .OfType<ApiErrorsAttribute>().FirstOrDefault();
 
-        // (code, resource)
-        var errors = new List<(string Code, string? Resource)>();
+        var errors = new List<(ErrorStatus Error, string? Resource)>();
 
         var hasInput = context.Description.ParameterDescriptions
             .Any(p => p.Source.Id is "Body" or "Query");
-        if (hasInput) errors.Add((ErrorCodes.ValidationFailed, null));
+        if (hasInput) errors.Add((ErrorStatus.ValidationFailed, null));
 
         if (declared is not null)
-            errors.AddRange(declared.Codes.Select(c => (c, (string?)declared.Resource)));
+            errors.AddRange(declared.ErrorNames.Select(n => (ErrorStatus.FromName(n), (string?)declared.Resource)));
 
-        errors.Add((ErrorCodes.InternalError, null));
+        errors.Add((ErrorStatus.InternalError, null));
 
         // ตัวอย่างเป็นภาษาไทย (ค่าเริ่มต้นของ API)
         var previous = CultureInfo.CurrentUICulture;
@@ -46,16 +45,17 @@ public class ErrorExamplesTransformer(IStringLocalizerFactory factory) : IOpenAp
             var schema = await context.GetOrCreateSchemaAsync(typeof(ErrorResponse), null, ct);
 
             operation.Responses ??= [];
-            foreach (var group in errors.GroupBy(e => ErrorCodes.StatusOf(e.Code)))
+            foreach (var group in errors.GroupBy(e => e.Error.Status))
             {
                 var examples = new Dictionary<string, IOpenApiExample>();
-                foreach (var (code, resource) in group)
+                foreach (var (error, resource) in group)
                 {
+                    var code = error.Code;
                     var message = resource is null ? text[code].Value : text[code, text[resource].Value].Value;
                     var sample = new ErrorResponse(
                         group.Key, code, message,
-                        code == ErrorCodes.AlreadyExists ? text[MessageKeys.DuplicateValues, "admin"].Value : null,
-                        code == ErrorCodes.ValidationFailed ? ValidationExample(context, text) : null,
+                        error == ErrorStatus.AlreadyExists ? text[MessageKeys.DuplicateValues, "admin"].Value : null,
+                        error == ErrorStatus.ValidationFailed ? ValidationExample(context, text) : null,
                         "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-00");
 
                     examples[code] = new OpenApiExample

@@ -70,13 +70,9 @@ builder.Services.AddControllers(o =>
                         .Distinct()
                         .ToArray());
 
-            return new BadRequestObjectResult(new ErrorResponse(
-                StatusCodes.Status400BadRequest,
-                ErrorCodes.ValidationFailed,
-                text[ErrorCodes.ValidationFailed],
-                null,
-                errors,
-                Activity.Current?.Id ?? context.HttpContext.TraceIdentifier));
+            return new BadRequestObjectResult(
+                context.HttpContext.RequestServices.GetRequiredService<ErrorHandling>()
+                    .CreateValidation(context.HttpContext, errors));
         };
     });
 builder.Services.AddLocalization();

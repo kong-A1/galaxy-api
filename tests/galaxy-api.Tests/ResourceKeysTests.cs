@@ -5,7 +5,7 @@ using galaxy_api.Resources;
 
 namespace galaxy_api.Tests;
 
-// ทุกชื่อใน ErrorCodes และ MessageKeys ต้องมีคำแปลครบทั้งไทยและอังกฤษ
+// ทุก error ใน ErrorStatus และชื่อใน MessageKeys ต้องมีคำแปลครบทั้งไทยและอังกฤษ
 // และไม่มีคำแปลที่ไม่มีใครใช้
 public class ResourceKeysTests
 {
@@ -29,8 +29,32 @@ public class ResourceKeysTests
         Assert.Empty(unused);
     }
 
+    // code ห้ามซ้ำ (ใช้เป็นชื่อข้อความ) และ status ต้องเป็น 4xx/5xx
+    [Fact]
+    public void ErrorStatusCodesAreUnique_AndAreErrorStatuses()
+    {
+        var codes = ErrorStatus.All.Select(e => e.Code).ToList();
+
+        Assert.NotEmpty(codes);
+        Assert.Equal(codes.Count, codes.Distinct().Count());
+        Assert.All(ErrorStatus.All, e => Assert.InRange(e.Status, 400, 599));
+    }
+
+    // [ApiErrors(nameof(ErrorStatus.X))] ต้องหาเจอ
+    [Fact]
+    public void FromName_FindsEveryMember_AndRejectsUnknown()
+    {
+        foreach (var error in ErrorStatus.All)
+        {
+            Assert.Same(error, ErrorStatus.FromName(typeof(ErrorStatus).GetFields()
+                .Single(f => f.GetValue(null) == (object)error).Name));
+        }
+
+        Assert.Throws<ArgumentException>(() => ErrorStatus.FromName("Nope"));
+    }
+
     private static HashSet<string> AllConstants() =>
-        [.. Constants(typeof(ErrorCodes)), .. Constants(typeof(MessageKeys))];
+        [.. ErrorStatus.All.Select(e => e.Code), .. Constants(typeof(MessageKeys))];
 
     private static IEnumerable<string> Constants(Type type) =>
         type.GetFields(BindingFlags.Public | BindingFlags.Static)
