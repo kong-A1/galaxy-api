@@ -16,7 +16,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task List_WhenEmpty_ReturnsEmptyDataAndMeta()
     {
-        var response = await Client.GetAsync("/roles");
+        var response = await Client.GetAsync("/api/roles");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJsonAsync(response);
@@ -36,7 +36,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
             await AddRoleAsync(code);
         }
 
-        var body = await ReadJsonAsync(await Client.GetAsync("/roles?page=2&pageSize=2"));
+        var body = await ReadJsonAsync(await Client.GetAsync("/api/roles?page=2&pageSize=2"));
 
         Assert.Equal(["c_role"], Codes(body));
         Assert.Equal(3, body.GetProperty("meta").GetProperty("total").GetInt32());
@@ -59,7 +59,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
         await AddRoleAsync("staff", "พนักงาน", "Staff", isActive: false);
         await AddRoleAsync("sales_team", "ทีมขาย");
 
-        var body = await ReadJsonAsync(await Client.GetAsync($"/roles?{query}"));
+        var body = await ReadJsonAsync(await Client.GetAsync($"/api/roles?{query}"));
 
         Assert.Equal(expected, Codes(body));
         Assert.Equal(expected.Length, body.GetProperty("meta").GetProperty("total").GetInt32());
@@ -72,7 +72,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [InlineData("isActive=abc", "isActive")]
     public async Task List_InvalidQuery_Returns400(string query, string field)
     {
-        var response = await Client.GetAsync($"/roles?{query}");
+        var response = await Client.GetAsync($"/api/roles?{query}");
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.True(body.GetProperty("errors").TryGetProperty(field, out _));
@@ -81,7 +81,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task List_SearchTooLong_Returns400()
     {
-        var response = await Client.GetAsync($"/roles?q={new string('a', 51)}");
+        var response = await Client.GetAsync($"/api/roles?q={new string('a', 51)}");
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Equal("คำค้นหาต้องไม่เกิน 50 ตัวอักษร", body.GetProperty("errors").GetProperty("q")[0].GetString());
@@ -92,7 +92,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task Create_ReturnsCreatedRole_TrimsNames_BlankEnglishIsNull()
     {
-        var response = await Client.PostAsJsonAsync("/roles",
+        var response = await Client.PostAsJsonAsync("/api/roles",
             new { code = "sales", nameTh = "  ฝ่ายขาย  ", nameEn = "   " });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -112,7 +112,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task Create_IgnoresSuperAdminAndSystemFromRequest()
     {
-        var response = await Client.PostAsJsonAsync("/roles",
+        var response = await Client.PostAsJsonAsync("/api/roles",
             new { code = "sneaky", nameTh = "ลองตั้งเอง", isSuperAdmin = true, isSystem = true });
 
         var data = (await ReadJsonAsync(response)).GetProperty("data");
@@ -125,7 +125,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         await AddRoleAsync("sales");
 
-        var response = await Client.PostAsJsonAsync("/roles", new { code = "sales", nameTh = "ซ้ำ" });
+        var response = await Client.PostAsJsonAsync("/api/roles", new { code = "sales", nameTh = "ซ้ำ" });
 
         var body = await AssertErrorAsync(response, HttpStatusCode.Conflict, "ALREADY_EXISTS");
         Assert.Equal("บทบาทนี้มีอยู่แล้ว", body.GetProperty("message").GetString());
@@ -136,9 +136,9 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     public async Task Create_CodeOfSoftDeletedRole_CanBeReused()
     {
         var role = await AddRoleAsync("old_role");
-        await Client.DeleteAsync($"/roles/{role.Id}");
+        await Client.DeleteAsync($"/api/roles/{role.Id}");
 
-        var response = await Client.PostAsJsonAsync("/roles", new { code = "old_role", nameTh = "ใช้รหัสเดิม" });
+        var response = await Client.PostAsJsonAsync("/api/roles", new { code = "old_role", nameTh = "ใช้รหัสเดิม" });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -150,7 +150,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [InlineData("""{bad""", "$", "รูปแบบข้อมูลไม่ถูกต้อง")]
     public async Task Create_InvalidBody_Returns400(string json, string field, string message)
     {
-        var response = await Client.PostAsync("/roles", Json(json));
+        var response = await Client.PostAsync("/api/roles", Json(json));
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Contains(message, Messages(body, field));
@@ -159,7 +159,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task Create_InEnglish_ReturnsEnglishMessages()
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/roles") { Content = Json("""{"code":"ok"}""") };
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/roles") { Content = Json("""{"code":"ok"}""") };
         request.Headers.Add("Accept-Language", "en");
 
         var body = await AssertErrorAsync(await Client.SendAsync(request), HttpStatusCode.BadRequest, "VALIDATION_FAILED");
@@ -172,7 +172,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task Batch_CreatesAll()
     {
-        var response = await Client.PostAsJsonAsync("/roles/batch", new
+        var response = await Client.PostAsJsonAsync("/api/roles/batch", new
         {
             roles = new[] { new { code = "a_role", nameTh = "เอ" }, new { code = "b_role", nameTh = "บี" } }
         });
@@ -186,7 +186,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         await AddRoleAsync("existing");
 
-        var response = await Client.PostAsJsonAsync("/roles/batch", new
+        var response = await Client.PostAsJsonAsync("/api/roles/batch", new
         {
             roles = new[] { new { code = "existing", nameTh = "ซ้ำ" }, new { code = "brand_new", nameTh = "ใหม่" } }
         });
@@ -202,7 +202,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [InlineData("""{"roles":[{"code":"same","nameTh":"ก"},{"code":"same","nameTh":"ข"}]}""", "ค่าที่ซ้ำ: same")]
     public async Task Batch_InvalidBody_Returns400(string json, string message)
     {
-        var response = await Client.PostAsync("/roles/batch", Json(json));
+        var response = await Client.PostAsync("/api/roles/batch", Json(json));
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Contains(message, Messages(body, "roles"));
@@ -215,7 +215,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("admin", "ผู้ดูแลระบบ", "Admin");
 
-        var response = await Client.GetAsync($"/roles/{role.Id}");
+        var response = await Client.GetAsync($"/api/roles/{role.Id}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var data = (await ReadJsonAsync(response)).GetProperty("data");
@@ -227,14 +227,14 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     public async Task GetById_Unknown_Returns404()
     {
         var body = await AssertErrorAsync(
-            await Client.GetAsync($"/roles/{UnknownId}"), HttpStatusCode.NotFound, "NOT_FOUND");
+            await Client.GetAsync($"/api/roles/{UnknownId}"), HttpStatusCode.NotFound, "NOT_FOUND");
         Assert.Equal("ไม่พบบทบาท", body.GetProperty("message").GetString());
     }
 
     [Fact]
     public async Task GetById_InEnglish_ReturnsEnglishMessage()
     {
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/roles/{UnknownId}");
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/roles/{UnknownId}");
         request.Headers.Add("Accept-Language", "en");
 
         var body = await AssertErrorAsync(await Client.SendAsync(request), HttpStatusCode.NotFound, "NOT_FOUND");
@@ -248,7 +248,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("sales", "ฝ่ายขาย", "Sales");
 
-        var response = await Client.PutAsJsonAsync($"/roles/{role.Id}",
+        var response = await Client.PutAsJsonAsync($"/api/roles/{role.Id}",
             new { nameTh = "  ฝ่ายขายใหม่  ", isActive = false });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -266,7 +266,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("sales");
 
-        var response = await Client.PutAsJsonAsync($"/roles/{role.Id}", new { nameTh = "ฝ่ายขาย" });
+        var response = await Client.PutAsJsonAsync($"/api/roles/{role.Id}", new { nameTh = "ฝ่ายขาย" });
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Contains("กรุณากรอกสถานะการใช้งาน", Messages(body, "isActive"));
@@ -275,7 +275,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Fact]
     public async Task Update_Unknown_Returns404() =>
         await AssertErrorAsync(
-            await Client.PutAsJsonAsync($"/roles/{UnknownId}", new { nameTh = "x", isActive = true }),
+            await Client.PutAsJsonAsync($"/api/roles/{UnknownId}", new { nameTh = "x", isActive = true }),
             HttpStatusCode.NotFound, "NOT_FOUND");
 
     [Fact]
@@ -283,7 +283,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("system_role", isSystem: true);
 
-        var response = await Client.PutAsJsonAsync($"/roles/{role.Id}", new { nameTh = "x", isActive = true });
+        var response = await Client.PutAsJsonAsync($"/api/roles/{role.Id}", new { nameTh = "x", isActive = true });
 
         await AssertErrorAsync(response, HttpStatusCode.Conflict, "SYSTEM_PROTECTED");
     }
@@ -293,7 +293,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("super", isSuperAdmin: true);
 
-        var response = await Client.PutAsJsonAsync($"/roles/{role.Id}", new { nameTh = "x", isActive = false });
+        var response = await Client.PutAsJsonAsync($"/api/roles/{role.Id}", new { nameTh = "x", isActive = false });
 
         await AssertErrorAsync(response, HttpStatusCode.Conflict, "SUPER_ADMIN_PROTECTED");
     }
@@ -303,7 +303,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("super", isSuperAdmin: true);
 
-        var response = await Client.PutAsJsonAsync($"/roles/{role.Id}", new { nameTh = "ชื่อใหม่", isActive = true });
+        var response = await Client.PutAsJsonAsync($"/api/roles/{role.Id}", new { nameTh = "ชื่อใหม่", isActive = true });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -315,7 +315,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("sales");
 
-        var response = await Client.DeleteAsync($"/roles/{role.Id}");
+        var response = await Client.DeleteAsync($"/api/roles/{role.Id}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJsonAsync(response);
@@ -329,8 +329,8 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
             .Where(r => r.Id == role.Id).Select(r => r.DeletedAt).SingleAsync());
         Assert.NotNull(deletedAt);
 
-        await AssertErrorAsync(await Client.GetAsync($"/roles/{role.Id}"), HttpStatusCode.NotFound, "NOT_FOUND");
-        await AssertErrorAsync(await Client.DeleteAsync($"/roles/{role.Id}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertErrorAsync(await Client.GetAsync($"/api/roles/{role.Id}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/roles/{role.Id}"), HttpStatusCode.NotFound, "NOT_FOUND");
     }
 
     [Fact]
@@ -338,7 +338,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("system_role", isSystem: true);
 
-        await AssertErrorAsync(await Client.DeleteAsync($"/roles/{role.Id}"), HttpStatusCode.Conflict, "SYSTEM_PROTECTED");
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/roles/{role.Id}"), HttpStatusCode.Conflict, "SYSTEM_PROTECTED");
     }
 
     [Fact]
@@ -346,7 +346,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("super", isSuperAdmin: true);
 
-        await AssertErrorAsync(await Client.DeleteAsync($"/roles/{role.Id}"), HttpStatusCode.Conflict, "SUPER_ADMIN_PROTECTED");
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/roles/{role.Id}"), HttpStatusCode.Conflict, "SUPER_ADMIN_PROTECTED");
     }
 
     [Fact]
@@ -355,7 +355,7 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
         var role = await AddRoleAsync("sales");
         await AddUserWithRoleAsync(role.Id);
 
-        var body = await AssertErrorAsync(await Client.DeleteAsync($"/roles/{role.Id}"), HttpStatusCode.Conflict, "IN_USE");
+        var body = await AssertErrorAsync(await Client.DeleteAsync($"/api/roles/{role.Id}"), HttpStatusCode.Conflict, "IN_USE");
         Assert.Equal("ลบบทบาทไม่ได้ เพราะยังมีการใช้งานอยู่", body.GetProperty("message").GetString());
     }
 
@@ -365,27 +365,27 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
         var role = await AddRoleAsync("sales");
         await AddUserWithRoleAsync(role.Id, softDeleted: true);
 
-        Assert.Equal(HttpStatusCode.OK, (await Client.DeleteAsync($"/roles/{role.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Client.DeleteAsync($"/api/roles/{role.Id}")).StatusCode);
     }
 
     // ===== error ที่ระบบตอบเอง =====
 
     [Theory]
     [InlineData("/nope")]
-    [InlineData("/roles/not-a-guid")]
+    [InlineData("/api/roles/not-a-guid")]
     public async Task UnknownUrl_Returns404WithBody(string url) =>
         await AssertErrorAsync(await Client.GetAsync(url), HttpStatusCode.NotFound, "NOT_FOUND");
 
     [Fact]
     public async Task WrongMethod_Returns405() =>
         await AssertErrorAsync(
-            await Client.SendAsync(new HttpRequestMessage(HttpMethod.Patch, "/roles")),
+            await Client.SendAsync(new HttpRequestMessage(HttpMethod.Patch, "/api/roles")),
             HttpStatusCode.MethodNotAllowed, "METHOD_NOT_ALLOWED");
 
     [Fact]
     public async Task WrongContentType_Returns415() =>
         await AssertErrorAsync(
-            await Client.PostAsync("/roles", new StringContent("x")),
+            await Client.PostAsync("/api/roles", new StringContent("x")),
             HttpStatusCode.UnsupportedMediaType, "UNSUPPORTED_MEDIA_TYPE");
 
     // ===== ตัวช่วย =====

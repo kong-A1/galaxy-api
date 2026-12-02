@@ -68,7 +68,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
     public async Task Create_EmailOfDeletedUser_CanBeReused()
     {
         var id = await CreateAndGetIdAsync("reuse@test.local");
-        await Client.DeleteAsync($"/users/{id}");
+        await Client.DeleteAsync($"/api/users/{id}");
 
         Assert.Equal(HttpStatusCode.Created, (await CreateAsync("New", "reuse@test.local", [])).StatusCode);
     }
@@ -97,7 +97,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
     public async Task Create_DeletedRole_IsUnknown()
     {
         var role = await AddRoleAsync("old_role");
-        await Client.DeleteAsync($"/roles/{role.Id}");
+        await Client.DeleteAsync($"/api/roles/{role.Id}");
 
         await AssertErrorAsync(await CreateAsync("Somchai", "deleted-role@test.local", [role.Id]),
             HttpStatusCode.BadRequest, "VALIDATION_FAILED");
@@ -110,7 +110,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
     [InlineData("""{"name":"A","email":"a@test.local","roleIds":[]}""", "password", "กรุณากรอกรหัสผ่าน")]
     public async Task Create_InvalidBody_Returns400(string json, string field, string message)
     {
-        var response = await Client.PostAsync("/users", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
+        var response = await Client.PostAsync("/api/users", new StringContent(json, System.Text.Encoding.UTF8, "application/json"));
 
         var body = await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         Assert.Contains(message, body.GetProperty("errors").GetProperty(field).EnumerateArray().Select(e => e.GetString()));
@@ -125,14 +125,14 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         await CreateAndGetIdAsync("anna@test.local", "Anna");
         await CreateAndGetIdAsync("bob@test.local", "Bob");
         var carol = await CreateAndGetIdAsync("carol@shop.local", "Carol");
-        await Client.PutAsJsonAsync($"/users/{carol}", new { name = "Carol", email = "carol@shop.local", isActive = false, roleIds = Array.Empty<Guid>() });
+        await Client.PutAsJsonAsync($"/api/users/{carol}", new { name = "Carol", email = "carol@shop.local", isActive = false, roleIds = Array.Empty<Guid>() });
 
-        Assert.Equal(["Anna", "Bob", "Carol"], await NamesAsync("/users"));
-        Assert.Equal(["Carol"], await NamesAsync("/users?q=SHOP"));
-        Assert.Equal(["Bob"], await NamesAsync("/users?q=bo"));
-        Assert.Equal(["Carol"], await NamesAsync("/users?isActive=false"));
-        Assert.Equal(["Bob"], await NamesAsync("/users?page=2&pageSize=1"));
-        Assert.Empty(await NamesAsync("/users?q=system"));
+        Assert.Equal(["Anna", "Bob", "Carol"], await NamesAsync("/api/users"));
+        Assert.Equal(["Carol"], await NamesAsync("/api/users?q=SHOP"));
+        Assert.Equal(["Bob"], await NamesAsync("/api/users?q=bo"));
+        Assert.Equal(["Carol"], await NamesAsync("/api/users?isActive=false"));
+        Assert.Equal(["Bob"], await NamesAsync("/api/users?page=2&pageSize=1"));
+        Assert.Empty(await NamesAsync("/api/users?q=system"));
     }
 
     // ===== GET /users/{id} =====
@@ -150,7 +150,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
             return await db.SaveChangesAsync();
         });
 
-        var data = (await ReadJsonAsync(await Client.GetAsync($"/users/{id}"))).GetProperty("data");
+        var data = (await ReadJsonAsync(await Client.GetAsync($"/api/users/{id}"))).GetProperty("data");
 
         Assert.Equal(["kept"], data.GetProperty("roles").EnumerateArray().Select(r => r.GetProperty("code").GetString()));
     }
@@ -161,8 +161,8 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         await SeedAsync();
         var systemId = await WithDbAsync(db => db.Users.Where(u => u.Email == SeedData.SystemUserEmail).Select(u => u.Id).SingleAsync());
 
-        await AssertErrorAsync(await Client.GetAsync($"/users/{Guid.NewGuid()}"), HttpStatusCode.NotFound, "NOT_FOUND");
-        var body = await AssertErrorAsync(await Client.GetAsync($"/users/{systemId}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertErrorAsync(await Client.GetAsync($"/api/users/{Guid.NewGuid()}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        var body = await AssertErrorAsync(await Client.GetAsync($"/api/users/{systemId}"), HttpStatusCode.NotFound, "NOT_FOUND");
         Assert.Equal("ไม่พบผู้ใช้", body.GetProperty("message").GetString());
     }
 
@@ -175,7 +175,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var b = await AddRoleAsync("b_role");
         var id = await CreateAndGetIdAsync("update@test.local", roleIds: [a.Id]);
 
-        var response = await Client.PutAsJsonAsync($"/users/{id}",
+        var response = await Client.PutAsJsonAsync($"/api/users/{id}",
             new { name = " ใหม่ ", email = "new@test.local", isActive = false, roleIds = new[] { b.Id } });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -196,7 +196,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var id = await CreateAndGetIdAsync("own@test.local");
 
-        var response = await Client.PutAsJsonAsync($"/users/{id}",
+        var response = await Client.PutAsJsonAsync($"/api/users/{id}",
             new { name = "Renamed", email = "OWN@test.local", isActive = true, roleIds = Array.Empty<Guid>() });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -208,7 +208,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         await CreateAndGetIdAsync("taken@test.local");
         var id = await CreateAndGetIdAsync("me@test.local");
 
-        var response = await Client.PutAsJsonAsync($"/users/{id}",
+        var response = await Client.PutAsJsonAsync($"/api/users/{id}",
             new { name = "Me", email = "taken@test.local", isActive = true, roleIds = Array.Empty<Guid>() });
 
         await AssertErrorAsync(response, HttpStatusCode.Conflict, "ALREADY_EXISTS");
@@ -220,7 +220,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         await SeedAsync();
         var systemId = await WithDbAsync(db => db.Users.Select(u => u.Id).SingleAsync());
 
-        var response = await Client.PutAsJsonAsync($"/users/{systemId}",
+        var response = await Client.PutAsJsonAsync($"/api/users/{systemId}",
             new { name = "x", email = "x@test.local", isActive = true, roleIds = Array.Empty<Guid>() });
 
         await AssertErrorAsync(response, HttpStatusCode.NotFound, "NOT_FOUND");
@@ -231,7 +231,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var id = await CreateAndGetIdAsync("no-active@test.local");
 
-        var response = await Client.PutAsJsonAsync($"/users/{id}", new { name = "x", email = "no-active@test.local", roleIds = Array.Empty<Guid>() });
+        var response = await Client.PutAsJsonAsync($"/api/users/{id}", new { name = "x", email = "no-active@test.local", roleIds = Array.Empty<Guid>() });
 
         await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_FAILED");
     }
@@ -244,7 +244,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var super = await AddRoleAsync("super", isSuperAdmin: true);
         var id = await CreateAndGetIdAsync("boss@test.local", roleIds: [super.Id]);
 
-        var response = await Client.PutAsJsonAsync($"/users/{id}",
+        var response = await Client.PutAsJsonAsync($"/api/users/{id}",
             new { name = "Boss", email = "boss@test.local", isActive = false, roleIds = new[] { super.Id } });
 
         var body = await AssertErrorAsync(response, HttpStatusCode.Conflict, "LAST_SUPER_ADMIN");
@@ -257,7 +257,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var super = await AddRoleAsync("super", isSuperAdmin: true);
         var id = await CreateAndGetIdAsync("boss@test.local", roleIds: [super.Id]);
 
-        var response = await Client.PutAsJsonAsync($"/users/{id}",
+        var response = await Client.PutAsJsonAsync($"/api/users/{id}",
             new { name = "Boss", email = "boss@test.local", isActive = true, roleIds = Array.Empty<Guid>() });
 
         await AssertErrorAsync(response, HttpStatusCode.Conflict, "LAST_SUPER_ADMIN");
@@ -270,7 +270,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         await CreateAndGetIdAsync("other-boss@test.local", roleIds: [super.Id]);
         var id = await CreateAndGetIdAsync("boss@test.local", roleIds: [super.Id]);
 
-        var response = await Client.PutAsJsonAsync($"/users/{id}",
+        var response = await Client.PutAsJsonAsync($"/api/users/{id}",
             new { name = "Boss", email = "boss@test.local", isActive = false, roleIds = new[] { super.Id } });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -284,7 +284,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var role = await AddRoleAsync("sales");
         var id = await CreateAndGetIdAsync("bye@test.local", "Bye", [role.Id]);
 
-        var response = await Client.DeleteAsync($"/users/{id}");
+        var response = await Client.DeleteAsync($"/api/users/{id}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJsonAsync(response);
@@ -300,8 +300,8 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
             .Where(u => u.Id == id).Select(u => u.DeletedAt).SingleAsync());
         Assert.NotNull(deletedAt);
 
-        await AssertErrorAsync(await Client.GetAsync($"/users/{id}"), HttpStatusCode.NotFound, "NOT_FOUND");
-        await AssertErrorAsync(await Client.DeleteAsync($"/users/{id}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertErrorAsync(await Client.GetAsync($"/api/users/{id}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/users/{id}"), HttpStatusCode.NotFound, "NOT_FOUND");
     }
 
     [Fact]
@@ -310,7 +310,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var super = await AddRoleAsync("super", isSuperAdmin: true);
         var id = await CreateAndGetIdAsync("boss@test.local", roleIds: [super.Id]);
 
-        await AssertErrorAsync(await Client.DeleteAsync($"/users/{id}"), HttpStatusCode.Conflict, "LAST_SUPER_ADMIN");
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/users/{id}"), HttpStatusCode.Conflict, "LAST_SUPER_ADMIN");
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         await SeedAsync();
         var systemId = await WithDbAsync(db => db.Users.Select(u => u.Id).SingleAsync());
 
-        await AssertErrorAsync(await Client.DeleteAsync($"/users/{systemId}"), HttpStatusCode.NotFound, "NOT_FOUND");
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/users/{systemId}"), HttpStatusCode.NotFound, "NOT_FOUND");
     }
 
     [Fact]
@@ -327,17 +327,17 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
     {
         var role = await AddRoleAsync("sales");
         var id = await CreateAndGetIdAsync("holder@test.local", roleIds: [role.Id]);
-        await AssertErrorAsync(await Client.DeleteAsync($"/roles/{role.Id}"), HttpStatusCode.Conflict, "IN_USE");
+        await AssertErrorAsync(await Client.DeleteAsync($"/api/roles/{role.Id}"), HttpStatusCode.Conflict, "IN_USE");
 
-        await Client.DeleteAsync($"/users/{id}");
+        await Client.DeleteAsync($"/api/users/{id}");
 
-        Assert.Equal(HttpStatusCode.OK, (await Client.DeleteAsync($"/roles/{role.Id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Client.DeleteAsync($"/api/roles/{role.Id}")).StatusCode);
     }
 
     // ===== ตัวช่วย =====
 
     private Task<HttpResponseMessage> CreateAsync(string name, string email, Guid[] roleIds) =>
-        Client.PostAsJsonAsync("/users", new { name, email, password = Password, roleIds });
+        Client.PostAsJsonAsync("/api/users", new { name, email, password = Password, roleIds });
 
     private async Task<Guid> CreateAndGetIdAsync(string email, string name = "Test", Guid[]? roleIds = null)
     {

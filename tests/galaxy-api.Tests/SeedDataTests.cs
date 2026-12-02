@@ -58,7 +58,7 @@ public class SeedDataTests(ApiFactory factory) : ApiTestBase(factory)
         await SeedAsync();
         var role = await WithDbAsync(db => db.Roles.SingleAsync());
 
-        var response = await Client.DeleteAsync($"/roles/{role.Id}");
+        var response = await Client.DeleteAsync($"/api/roles/{role.Id}");
 
         Assert.Equal(System.Net.HttpStatusCode.Conflict, response.StatusCode);
     }
