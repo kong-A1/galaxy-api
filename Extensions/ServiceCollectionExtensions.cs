@@ -22,6 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IRoleService, RoleService>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IPermissionService, PermissionService>();
+        services.AddScoped<IMasterMenusService, MasterMenusService>();
 
         // hash รหัสผ่านด้วย PasswordHasher ของ ASP.NET Core Identity (PBKDF2)
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();

@@ -31,7 +31,7 @@ public class PermissionsApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Theory]
     [InlineData("q=user", 4)]
     [InlineData("q=ดูบทบาท", 1)]
-    [InlineData("q=VIEW", 3)]
+    [InlineData("q=VIEW", 4)]
     [InlineData("module=role", 4)]
     [InlineData("module=nothing", 0)]
     public async Task List_SearchAndModuleFilter(string query, int expected)

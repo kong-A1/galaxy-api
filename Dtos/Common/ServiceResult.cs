@@ -7,6 +7,13 @@ public sealed record ServiceFailure(ErrorStatus Error, IReadOnlyList<string>? Va
     public string? Field { get; init; }
     public string? FieldResource { get; init; }
 
+    // ข้อความของ field ที่ไม่ผ่านกติกา (ชื่อข้อความในไฟล์คำแปล) ใช้แทน "ไม่พบ" ของ FieldResource
+    public string? FieldMessage { get; init; }
+
+    // field นี้ไม่ผ่านกติกาของ service -> 400 พร้อม errors ของ field นั้น
+    public static ServiceFailure InvalidField(string field, string messageKey) =>
+        new(ErrorStatus.ValidationFailed) { Field = field, FieldMessage = messageKey };
+
     // id ใน field อ้างถึงข้อมูลที่ไม่มีอยู่ -> 400 พร้อม errors ของ field นั้น
     public static ServiceFailure MissingReferences(string field, string resource, IEnumerable<Guid> ids) =>
         new(ErrorStatus.ValidationFailed, ids.Select(x => x.ToString()).ToList())

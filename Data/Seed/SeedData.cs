@@ -25,6 +25,10 @@ public static class SeedData
         ("user:update", "แก้ไขผู้ใช้", "Update users"),
         ("user:delete", "ลบผู้ใช้", "Delete users"),
         ("permission:read", "ดูสิทธิ์", "View permissions"),
-        ("permission:update", "แก้ไขสิทธิ์", "Update permissions")
+        ("permission:update", "แก้ไขสิทธิ์", "Update permissions"),
+        ("menu:read", "ดูเมนู", "View menus"),
+        ("menu:create", "สร้างเมนู", "Create menus"),
+        ("menu:update", "แก้ไขเมนู", "Update menus"),
+        ("menu:delete", "ลบเมนู", "Delete menus")
     ];
 }

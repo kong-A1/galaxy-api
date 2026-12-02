@@ -9,6 +9,7 @@ public static class MessageKeys
     public const string Role = "ROLE";
     public const string User = "USER";
     public const string Permission = "PERMISSION";
+    public const string MasterMenu = "MASTER_MENU";
 
     // สำเร็จ
     public const string Ok = "OK";
@@ -36,6 +37,12 @@ public static class MessageKeys
     public const string FieldModule = "FIELD_MODULE";
     public const string FieldDescription = "FIELD_DESCRIPTION";
     public const string FieldPermissionIds = "FIELD_PERMISSION_IDS";
+    public const string FieldRoute = "FIELD_ROUTE";
+    public const string FieldIcon = "FIELD_ICON";
+    public const string FieldSortOrder = "FIELD_SORT_ORDER";
+    public const string FieldParentId = "FIELD_PARENT_ID";
+    public const string ParentNotTopLevel = "PARENT_NOT_TOP_LEVEL";
+    public const string ParentHasChildren = "PARENT_HAS_CHILDREN";
 
     // ข้อความ validation (ใช้กับ ErrorMessage)
     public const string FieldRequired = "FIELD_REQUIRED";
