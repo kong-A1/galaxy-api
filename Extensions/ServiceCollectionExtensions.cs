@@ -7,6 +7,7 @@ using galaxy_api.Data.Interceptors;
 using galaxy_api.Interfaces;
 using galaxy_api.Services;
 using Microsoft.EntityFrameworkCore;
+using galaxy_api.Options;
 
 namespace galaxy_api.Extensions;
 
@@ -23,9 +24,17 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IMasterMenusService, MasterMenusService>();
+        services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IAuthService, AuthService>();
+        services.AddSingleton(TimeProvider.System);
 
         // hash รหัสผ่านด้วย PasswordHasher ของ ASP.NET Core Identity (PBKDF2)
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
+        services.AddOptions<JwtOptions>()
+            .BindConfiguration(JwtOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         return services;
     }

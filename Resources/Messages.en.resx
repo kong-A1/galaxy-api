@@ -12,12 +12,16 @@
   <data name="CREATED"><value>{0} created</value></data>
   <data name="UPDATED"><value>{0} updated</value></data>
   <data name="DELETED"><value>{0} deleted</value></data>
+  <data name="LOGGED_OUT"><value>Signed out</value></data>
 
   <!-- Errors (same name as the code) -->
   <data name="BAD_REQUEST"><value>Invalid request</value></data>
   <data name="VALIDATION_FAILED"><value>Please check the submitted data</value></data>
   <data name="UNAUTHORIZED"><value>Unauthorized</value></data>
   <data name="FORBIDDEN"><value>Forbidden</value></data>
+  <data name="INVALID_CREDENTIALS"><value>Incorrect email or password</value></data>
+  <data name="SESSION_EXPIRED"><value>Your session has expired. Please sign in again</value></data>
+  <data name="ACCOUNT_LOCKED"><value>This account is temporarily locked. Please try again later</value></data>
   <data name="NOT_FOUND"><value>{0} not found</value></data>
   <data name="ALREADY_EXISTS"><value>{0} already exists</value></data>
   <data name="SYSTEM_PROTECTED"><value>{0} is a system item and cannot be changed or deleted</value></data>
@@ -51,6 +55,7 @@
   <data name="FIELD_QUERY"><value>Search text</value></data>
   <data name="FIELD_NAME"><value>Name</value></data>
   <data name="FIELD_EMAIL"><value>Email</value></data>
+  <data name="FIELD_REFRESH_TOKEN"><value>Refresh token</value></data>
   <data name="FIELD_PASSWORD"><value>Password</value></data>
   <data name="FIELD_ROLE_IDS"><value>Roles</value></data>
   <data name="FIELD_MODULE"><value>Module</value></data>

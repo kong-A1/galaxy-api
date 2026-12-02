@@ -7,9 +7,9 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 ## Current status
 
 - PRs #1–#19 are merged.
-- Branch `feat/menus-schema` (the table changes, migration `MenuNameEnOptionalAndUniqueRoute`) is merged into `main` (PR #20). The migration is not applied to `galaxy_dev` yet. Branch `feat/menus-api` has the Master menu API itself; a pull request into `main` was opened from it to be merged right away, so check its state on GitHub.
+- Branch `feat/auth-login` (login, refresh and logout) was created from `main` after the Master menu API (PR #21) and the menu migration were merged; the migration and the `menu:*` permissions are applied to `galaxy_dev`. A pull request into `main` is to be opened from it; check its state on GitHub.
 - An earlier attempt with `Result<T>` was dropped at the user's request because it was hard to follow. It is kept only on the local machine (branch `backup/error-handling-refactor` and a git stash) and is not used.
-- **Next task:** merge the Master menu API, apply the migration to `galaxy_dev` and run the `seed` command (new `menu:*` permissions), then authentication.
+- **Next task:** enforce authentication (`[Authorize]` and permission checks on every endpoint, remove the Development-only `MapControllers()`), then the "my menus" endpoint, change/reset password, and a seeded first login user.
 
 ## Decisions (current)
 
@@ -58,11 +58,12 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - **Permission API** (decided 2026-11-29, built): permissions are added or removed **only through seed data**, because their codes are checked in code. `GET /permissions?q=&module=&isActive=&page=&pageSize=` (q on code and names, `module` exact, ordered by module then code), `GET /permissions/{id}`, `PUT /permissions/{id}` (only `nameTh`, `nameEn`, `description`, `isActive`). There is no `POST` or `DELETE` (`405`).
   - `PUT /roles/{id}/permissions` with `{ "permissionIds": [...] }` replaces the role's permissions (repeated ids are ignored; unknown ids return `400` with `errors.PermissionIds`; a system role returns `409 SYSTEM_PROTECTED`). `GET /roles/{id}` now also returns `permissions`; the list endpoint does not.
 - **Master menu API** (built in `feat/menus-api`, routes under `/master-menus`): `GET /master-menus` as a tree (children in `children`, ordered by `sortOrder` then `code`), `GET /master-menus/{id}`, `POST`, `PUT` (replaces everything, including `isActive` and `permissionIds`), `DELETE` (soft delete, returns the deleted menu). `code` unique with the same format as role codes; at most two levels (the parent must be a top-level menu and a menu with children cannot become a child) with errors on `parentId`; a menu with children cannot be deleted (`409 IN_USE`); unknown `permissionIds` return `400`; duplicate `code` or `route` return `409` with the value in `description`. New permissions `menu:read/create/update/delete` come from the seed. A "my menus" endpoint (filtered by the user's permissions) waits for authentication.
+- **Authentication** (built in `feat/auth-login`, routes under `/auth`, not enforced on other endpoints yet): `POST /auth/login` (email is case-insensitive; response has `accessToken`, `refreshToken`, `expiresIn` in seconds and `user`), `POST /auth/refresh` (a refresh token works once and is rotated; reusing an old one revokes the whole login family), `POST /auth/logout` (revokes the family; always `200`, even for an unknown token). Settings are in `appsettings.json` section `Jwt` (access 15 minutes, refresh 7 days, lock after 5 wrong passwords for 15 minutes); the signing key `Jwt:Key` (at least 32 characters) must be in User Secrets or an environment variable and is never committed. The access token (HMAC-SHA256) carries `sub`, `email`, `name`, `jti`, `role`, `permission` and `super_admin`; the refresh token is 256 random bits and only its SHA-256 hash is stored. New errors: `INVALID_CREDENTIALS` (401, also for unknown email and inactive users), `SESSION_EXPIRED` (401), `ACCOUNT_LOCKED` (423, chosen to differ from 401; can be changed in `ErrorStatus`). Permissions in the token are loaded at login and refresh, so a role change takes effect within 15 minutes.
 - **Seed data** (decided 2026-11-29, built): `dotnet run -- seed` (or `dotnet galaxy-api.dll seed` after deploy) runs after `dotnet ef database update` and adds only missing rows; ids come from the database. The user chose this over `HasData` because they wanted generated ids.
   - System user: email `system@galaxy.local`, name `System`, `is_active = false`, `password_hash = "!"` (never a valid hash). It has **no fixed UUID**; code that needs it must look it up by email. (An earlier note said it would have a fixed UUID; that is replaced.)
   - Role `superadmin`: `is_super_admin` and `is_system` true, created by the system user. If a role with that code already exists it is left as is.
   - Permissions: `role:read/create/update/delete`, `user:read/create/update/delete`, `permission:read/update` (10). Add new ones in `SeedData.Permissions` whenever an API is added.
-  - No login user is seeded yet; that waits for authentication and the password hashing choice.
+  - No login user is seeded yet; create one with `POST /users` (it must change the password on first login, but no endpoint for that exists yet).
 - `users` are soft deleted, and anonymized when personal data must be removed.
 
 ## Done
@@ -110,12 +111,13 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - `feat/menus-schema` (2026-12-02): migration SQL reviewed (no `DROP`: `ALTER COLUMN name_en DROP NOT NULL`, a unique index on `route` for menus that are not deleted, and two column comments). `dotnet test` 104 tests pass on `galaxy_test`, including 5 new schema tests (English name optional, `is_active = false` stored, duplicate route rejected, several menus without a route allowed, route reusable after a soft delete). Not applied to `galaxy_dev` yet.
 - `feat/menus-api` (2026-12-02): `dotnet test` 114 tests pass on `galaxy_test`, including 10 new API tests (create with permissions, tree order, duplicate code and route, invalid parent or permission, validation errors, update replaces everything, parent rules on update, delete with children then reuse of the code, unknown id). The existing search test `q=VIEW` now expects 4 because `menu:read` is named "View menus". Not run against `galaxy_dev` (migration not applied there) and Swagger was not viewed in a browser.
 - Not covered by tests: `500` (checked manually earlier), Swagger output.
+- `feat/auth-login` (2026-12-02): `dotnet test` 127 tests pass on `galaxy_test`, including new tests for token creation (3), login (5), refresh (4) and logout (1): token claims and signature, only the refresh hash stored, same answer for unknown email / wrong password / inactive user, lock after 5 wrong passwords and unlock after the time passes, rotation, reuse revoking the family, expired or unknown token. Not tested: against `galaxy_dev` (no login user there yet), two refresh requests at the same moment (the update is conditional on `revoked_at IS NULL`, but no concurrent test was run), clock changes, Swagger in a browser.
 
 ## Remaining work (proposed order)
 
 1. ~~Set up the test layout and start writing tests~~ (done on `feat/test-setup`).
 2. ~~Seed data~~ (done on `feat/seed-data`).
-3. Authentication (JWT access token + refresh token stored as a hash) and permission checks, then remove the Development-only condition around `MapControllers()`. Add `Fail*` methods for specific `401` causes (for example an expired token).
+3. Enforce authentication: `[Authorize]` and permission checks (the access token already carries `permission` and `super_admin` claims), remove the Development-only condition around `MapControllers()`, add `Fail*` methods for specific `401` causes, a "my menus" endpoint, and password change/reset.
 4. Per-customer deployment steps (config, migrations, CI/CD)
 5. Later: other CRUD, background jobs, integrations, point and tier engine, data migration and cutover
 
@@ -142,5 +144,6 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 1. Install .NET SDK 10 and PostgreSQL, then create the `galaxy_dev` database.
 2. Install `dotnet-ef`.
 3. `dotnet user-secrets set "ConnectionStrings:Default" "<connection string>"`
+   and the JWT signing key (at least 32 characters, different per machine): `dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)"`
 4. `dotnet ef database update`
 5. `dotnet run --launch-profile http -- seed`

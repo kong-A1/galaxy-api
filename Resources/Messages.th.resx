@@ -12,12 +12,16 @@
   <data name="CREATED"><value>สร้าง{0}สำเร็จ</value></data>
   <data name="UPDATED"><value>แก้ไข{0}สำเร็จ</value></data>
   <data name="DELETED"><value>ลบ{0}สำเร็จ</value></data>
+  <data name="LOGGED_OUT"><value>ออกจากระบบสำเร็จ</value></data>
 
   <!-- ผิดพลาด (ชื่อเดียวกับ code) -->
   <data name="BAD_REQUEST"><value>ข้อมูลไม่ถูกต้อง</value></data>
   <data name="VALIDATION_FAILED"><value>กรุณาตรวจสอบข้อมูลที่กรอก</value></data>
   <data name="UNAUTHORIZED"><value>กรุณาเข้าสู่ระบบ</value></data>
   <data name="FORBIDDEN"><value>ไม่มีสิทธิ์ใช้งาน</value></data>
+  <data name="INVALID_CREDENTIALS"><value>อีเมลหรือรหัสผ่านไม่ถูกต้อง</value></data>
+  <data name="SESSION_EXPIRED"><value>เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่</value></data>
+  <data name="ACCOUNT_LOCKED"><value>บัญชีถูกล็อกชั่วคราว กรุณาลองใหม่ภายหลัง</value></data>
   <data name="NOT_FOUND"><value>ไม่พบ{0}</value></data>
   <data name="ALREADY_EXISTS"><value>{0}นี้มีอยู่แล้ว</value></data>
   <data name="SYSTEM_PROTECTED"><value>{0}ของระบบ แก้ไขหรือลบไม่ได้</value></data>
@@ -51,6 +55,7 @@
   <data name="FIELD_QUERY"><value>คำค้นหา</value></data>
   <data name="FIELD_NAME"><value>ชื่อ</value></data>
   <data name="FIELD_EMAIL"><value>อีเมล</value></data>
+  <data name="FIELD_REFRESH_TOKEN"><value>refresh token</value></data>
   <data name="FIELD_PASSWORD"><value>รหัสผ่าน</value></data>
   <data name="FIELD_ROLE_IDS"><value>บทบาท</value></data>
   <data name="FIELD_MODULE"><value>กลุ่มสิทธิ์</value></data>

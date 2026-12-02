@@ -16,6 +16,7 @@ public static class MessageKeys
     public const string Created = "CREATED";
     public const string Updated = "UPDATED";
     public const string Deleted = "DELETED";
+    public const string LoggedOut = "LOGGED_OUT";
 
     // รายละเอียดเพิ่มเติม (description)
     public const string DuplicateValues = "DUPLICATE_VALUES";
@@ -33,6 +34,7 @@ public static class MessageKeys
     public const string FieldName = "FIELD_NAME";
     public const string FieldEmail = "FIELD_EMAIL";
     public const string FieldPassword = "FIELD_PASSWORD";
+    public const string FieldRefreshToken = "FIELD_REFRESH_TOKEN";
     public const string FieldRoleIds = "FIELD_ROLE_IDS";
     public const string FieldModule = "FIELD_MODULE";
     public const string FieldDescription = "FIELD_DESCRIPTION";
