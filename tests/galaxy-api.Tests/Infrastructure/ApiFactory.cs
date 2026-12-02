@@ -1,4 +1,9 @@
+using System.Text;
 using galaxy_api.Data;
+using galaxy_api.Options;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -48,6 +53,26 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
+    }
+
+    // access token สำหรับ test เซ็นด้วย key เดียวกับแอป (ไม่มี claim "sub" จึงไม่เติม created_by ซึ่งมี FK ไป users)
+    public string CreateToken(string[]? permissions = null, bool superAdmin = false, TimeSpan? lifetime = null)
+    {
+        var jwt = Services.GetRequiredService<IOptions<JwtOptions>>().Value;
+        var life = lifetime ?? TimeSpan.FromMinutes(10);
+        var claims = new Dictionary<string, object> { ["permission"] = permissions ?? [] };
+        if (superAdmin) claims["super_admin"] = "true";
+
+        return new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = jwt.Issuer,
+            Audience = jwt.Audience,
+            Claims = claims,
+            NotBefore = DateTime.UtcNow - life - TimeSpan.FromMinutes(1),
+            Expires = DateTime.UtcNow + life,
+            SigningCredentials = new SigningCredentials(
+                new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)), SecurityAlgorithms.HmacSha256)
+        });
     }
 
     // ครั้งแรก: สร้างฐาน galaxy_test ถ้ายังไม่มี และใส่ migration ล่าสุด

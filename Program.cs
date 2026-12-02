@@ -15,6 +15,24 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(o => o
+    .AddDocumentTransformer((document, context, ct) =>
+    {
+        // ปุ่ม Authorize ใน Swagger: วาง access token จาก /auth/login
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT"
+        };
+        document.Security ??= [];
+        document.Security.Add(new OpenApiSecurityRequirement
+        {
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+        });
+        return Task.CompletedTask;
+    })
     .AddOperationTransformer<ErrorExamplesTransformer>()
     .AddOperationTransformer((operation, context, ct) =>
 {
@@ -99,6 +117,7 @@ builder.Services.AddOptions<MvcOptions>().Configure<IStringLocalizerFactory>((o,
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddAppServices();
+builder.Services.AddAuth();
 builder.Services.AddDatabase(builder.Configuration);
 
 var app = builder.Build();
@@ -125,15 +144,16 @@ app.UseStatusCodePages(StatusCodeErrorHandler.WriteAsync);   // 404/405/415 ท�
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
     app.UseSwaggerUI(o => o.SwaggerEndpoint("/openapi/v1.json", "Galaxy API v1"));
 }
 
 app.UseHttpsRedirection();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapControllers();
-}
+// ต้องอยู่หลัง UseStatusCodePages เพื่อให้ 401 และ 403 มี body ในรูปแบบ ErrorResponse
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
 
 app.Run();

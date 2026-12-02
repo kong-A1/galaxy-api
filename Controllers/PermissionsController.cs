@@ -6,6 +6,8 @@ using galaxy_api.OpenApi;
 using galaxy_api.Resources;
 using Microsoft.AspNetCore.Mvc;
 
+using galaxy_api.Authorization;
+
 namespace galaxy_api.Controllers;
 
 // เพิ่มหรือลบ permission ผ่าน seed เท่านั้น จึงไม่มี POST และ DELETE
@@ -16,6 +18,7 @@ public class PermissionsController(IPermissionService permissionService) : ApiCo
     private const string Resource = MessageKeys.Permission;
 
     [HttpGet]
+    [HasPermission("permission:read")]
     public async Task<ActionResult<ApiResponse<List<PermissionResponse>>>> GetPermissions(
         [FromQuery] PermissionListRequest request, CancellationToken ct)
     {
@@ -24,6 +27,7 @@ public class PermissionsController(IPermissionService permissionService) : ApiCo
     }
 
     [HttpGet("{id:guid}")]
+    [HasPermission("permission:read")]
     [ApiErrors(Resource, nameof(ErrorStatus.NotFound))]
     public async Task<ActionResult<ApiResponse<PermissionResponse>>> GetPermissionById(Guid id, CancellationToken ct)
     {
@@ -32,6 +36,7 @@ public class PermissionsController(IPermissionService permissionService) : ApiCo
     }
 
     [HttpPut("{id:guid}")]
+    [HasPermission("permission:update")]
     [ApiErrors(Resource, nameof(ErrorStatus.NotFound))]
     public async Task<ActionResult<ApiResponse<PermissionResponse>>> UpdatePermission(
         Guid id, UpdatePermissionRequest request, CancellationToken ct)
