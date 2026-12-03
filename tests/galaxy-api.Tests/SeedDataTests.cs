@@ -143,6 +143,23 @@ public class SeedDataTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal(["group", "manual"], codes);
     }
 
+    [Fact]
+    public async Task Seed_LinksEveryPermissionToSuperAdmin_Once()
+    {
+        await SeedAsync();
+        await SeedAsync();
+
+        var links = await WithDbAsync(db => (
+                from pr in db.PermissionRoles
+                join r in db.Roles on pr.RoleId equals r.Id
+                where r.Code == SeedData.SuperAdminRoleCode
+                select pr.PermissionId)
+            .ToListAsync());
+
+        Assert.Equal(SeedData.Permissions.Length, links.Count);
+        Assert.Equal(links.Count, links.Distinct().Count());
+    }
+
     private const string AdminEmail = "admin@test.local";
     private const string AdminPassword = "test-only-password";
 

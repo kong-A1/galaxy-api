@@ -19,6 +19,7 @@ public class DatabaseSeeder(
         var systemUser = await SeedSystemUserAsync(ct);
         await SeedSuperAdminRoleAsync(systemUser.Id, ct);
         await SeedPermissionsAsync(ct);
+        await SeedSuperAdminPermissionsAsync(systemUser.Id, ct);
         await SeedDepartmentsAsync(systemUser.Id, ct);
         await SeedMenusAsync(menus ?? SeedData.Menus, systemUser.Id, ct);
         await SeedFirstAdminAsync(systemUser.Id, ct);
@@ -100,6 +101,28 @@ public class DatabaseSeeder(
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("Seed: created permissions {Codes}", string.Join(", ", missing.Select(x => x.Code)));
+    }
+
+    // ผูกสิทธิ์ทุกตัวให้ role superadmin (เพิ่มเฉพาะคู่ที่ยังไม่มี)
+    // superadmin ผ่านการตรวจสิทธิ์อยู่แล้ว แถวเหล่านี้ให้ข้อมูลของ role ตรงกับความเป็นจริงเมื่อเปิดดู
+    private async Task SeedSuperAdminPermissionsAsync(Guid systemUserId, CancellationToken ct)
+    {
+        var role = await db.Roles.SingleOrDefaultAsync(
+            x => x.Code == SeedData.SuperAdminRoleCode && x.IsSuperAdmin, ct);
+        if (role is null) return;
+
+        var missing = await db.Permissions
+            .Where(p => !db.PermissionRoles.Any(pr => pr.RoleId == role.Id && pr.PermissionId == p.Id))
+            .Select(p => p.Id)
+            .ToListAsync(ct);
+
+        if (missing.Count == 0) return;
+
+        db.PermissionRoles.AddRange(missing.Select(id =>
+            new PermissionRole { RoleId = role.Id, PermissionId = id }));
+        await db.SaveChangesAsync(ct);
+
+        logger.LogInformation("Seed: linked {Count} permissions to role {Code}", missing.Count, role.Code);
     }
 
     // เพิ่มเฉพาะแผนกที่ยังไม่เคยมี (รวมที่ถูกลบ เพื่อไม่สร้างคืน) แผนกที่มีอยู่ไม่ถูกแก้
