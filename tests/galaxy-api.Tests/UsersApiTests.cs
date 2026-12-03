@@ -127,7 +127,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var carol = await CreateAndGetIdAsync("carol@shop.local", "Carol");
         await Client.PutAsJsonAsync($"/api/users/{carol}", new { name = "Carol", email = "carol@shop.local", phone = Phone, departmentId = await DepartmentIdAsync(), isActive = false, roleIds = Array.Empty<Guid>() });
 
-        Assert.Equal(["Anna", "Bob", "Carol"], await NamesAsync("/api/users"));
+        Assert.Equal(["Carol", "Bob", "Anna"], await NamesAsync("/api/users"));   // สร้างล่าสุดขึ้นก่อน
         Assert.Equal(["Carol"], await NamesAsync("/api/users?q=SHOP"));
         Assert.Equal(["Bob"], await NamesAsync("/api/users?q=bo"));
         Assert.Equal(["Carol"], await NamesAsync("/api/users?isActive=false"));

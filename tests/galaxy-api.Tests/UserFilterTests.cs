@@ -19,8 +19,8 @@ public class UserFilterTests(ApiFactory factory) : ApiTestBase(factory)
         await AddUserAsync("Bob", sales, staff.Id);
         await AddUserAsync("Carol", it, admin.Id);
 
-        Assert.Equal(["Anna", "Carol"], await NamesAsync($"roleId={admin.Id}"));
-        Assert.Equal(["Anna", "Bob"], await NamesAsync($"departmentId={sales}"));
+        Assert.Equal(["Carol", "Anna"], await NamesAsync($"roleId={admin.Id}"));
+        Assert.Equal(["Bob", "Anna"], await NamesAsync($"departmentId={sales}"));
         Assert.Equal(["Anna"], await NamesAsync($"roleId={admin.Id}&departmentId={sales}"));
         Assert.Equal(["Bob"], await NamesAsync($"roleId={staff.Id}&q=bo"));
         Assert.Empty(await NamesAsync($"roleId={Guid.NewGuid()}"));
