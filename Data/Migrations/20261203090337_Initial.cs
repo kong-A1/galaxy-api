@@ -32,13 +32,61 @@ namespace galaxy_api.Data.Migrations
                 comment: "รายการสิทธิ์ในระบบ");
 
             migrationBuilder.CreateTable(
+                name: "audit_logs",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()", comment: "รหัสบันทึก audit (UUID)"),
+                    actor_type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, comment: "ประเภทผู้กระทำ: user = ผู้ใช้ในระบบ, system = ระบบ, platform = ค่าจากแบบเดิม (รอทบทวน)"),
+                    actor_user_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "ผู้ใช้ที่ทำรายการ (FK users.id)"),
+                    platform_actor_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "คอลัมน์จากแบบเดิมที่มีฐานกลาง ไม่มี FK (รอทบทวน)"),
+                    action = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "ชื่อการกระทำ"),
+                    entity_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "ประเภทข้อมูลที่ถูกกระทำ เช่น role, user, menu"),
+                    entity_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "รหัสของข้อมูลที่ถูกกระทำ"),
+                    old_values = table.Column<string>(type: "jsonb", nullable: true, comment: "ค่าก่อนเปลี่ยน"),
+                    new_values = table.Column<string>(type: "jsonb", nullable: true, comment: "ค่าหลังเปลี่ยน"),
+                    ip_address = table.Column<string>(type: "character varying(45)", maxLength: 45, nullable: true, comment: "IP ของผู้กระทำ"),
+                    user_agent = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true, comment: "User-Agent ของผู้กระทำ"),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP", comment: "เวลาที่เกิดเหตุการณ์ (UTC)")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_audit_logs", x => x.id);
+                    table.CheckConstraint("ck_audit_logs_actor_type", "actor_type IN ('user','system','platform')");
+                },
+                comment: "ประวัติการกระทำในระบบ");
+
+            migrationBuilder.CreateTable(
+                name: "master_departments",
+                columns: table => new
+                {
+                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()", comment: "รหัสของแถว (UUID)"),
+                    code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, comment: "รหัสแผนก ไม่ซ้ำ (นับเฉพาะแถวที่ยังไม่ถูกลบ)"),
+                    name_th = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false, comment: "ชื่อแผนกภาษาไทย"),
+                    name_en = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true, comment: "ชื่อแผนกภาษาอังกฤษ (ว่างได้)"),
+                    is_active = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true, comment: "เปิด/ปิดแผนกชั่วคราว"),
+                    created_by = table.Column<Guid>(type: "uuid", nullable: true, comment: "ผู้ใช้ที่สร้างแถวนี้ (ว่างได้สำหรับข้อมูลที่ระบบสร้าง)"),
+                    updated_by = table.Column<Guid>(type: "uuid", nullable: true, comment: "ผู้ใช้ที่แก้ไขแถวนี้ล่าสุด"),
+                    deleted_by = table.Column<Guid>(type: "uuid", nullable: true, comment: "ผู้ใช้ที่ลบแถวนี้ (soft delete)"),
+                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP", comment: "เวลาที่สร้างแถว (เก็บเป็น UTC)"),
+                    updated_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP", comment: "เวลาที่แก้ไขล่าสุด (UTC)"),
+                    deleted_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "เวลาที่ลบแบบ soft delete ว่าง = ยังใช้งานอยู่")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("pk_master_departments", x => x.id);
+                },
+                comment: "แผนกของพนักงาน");
+
+            migrationBuilder.CreateTable(
                 name: "users",
                 columns: table => new
                 {
                     id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()", comment: "รหัสของแถว (UUID)"),
                     name = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false, comment: "ชื่อ-นามสกุลของพนักงานที่แสดงในระบบ"),
+                    phone = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: true, comment: "เบอร์โทรศัพท์ ตัวเลข 9-15 หลัก ขึ้นต้นด้วย + ได้ (ว่างได้)"),
                     email = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: false, comment: "อีเมลที่ใช้ล็อกอิน ไม่ซ้ำ (นับเฉพาะผู้ใช้ที่ยังไม่ถูกลบ ไม่แยกตัวพิมพ์เล็ก/ใหญ่)"),
                     password_hash = table.Column<string>(type: "text", nullable: false, comment: "รหัสผ่านที่ผ่านการ hash แล้ว (เช่น Argon2id/bcrypt) ห้ามเก็บรหัสผ่านจริง"),
+                    department_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "แผนกที่ผู้ใช้สังกัด (FK master_departments.id)"),
                     is_active = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true, comment: "เปิด/ปิดบัญชีชั่วคราว FALSE = ล็อกอินไม่ได้ (ต่างจากการลบ ซึ่งใช้ deleted_at)"),
                     last_login_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true, comment: "เวลาที่ล็อกอินสำเร็จล่าสุด (UTC)"),
                     failed_login_count = table.Column<int>(type: "integer", nullable: false, defaultValue: 0, comment: "จำนวนครั้งที่ใส่รหัสผ่านผิดติดต่อกัน ใช้ล็อกบัญชีเมื่อเกินกำหนด"),
@@ -57,6 +105,12 @@ namespace galaxy_api.Data.Migrations
                     table.PrimaryKey("pk_users", x => x.id);
                     table.CheckConstraint("ck_users_deleted_by", "deleted_by IS NULL OR deleted_at IS NOT NULL");
                     table.CheckConstraint("ck_users_failed_login_count", "failed_login_count >= 0");
+                    table.ForeignKey(
+                        name: "fk_users_master_departments_department_id",
+                        column: x => x.department_id,
+                        principalTable: "master_departments",
+                        principalColumn: "id",
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "fk_users_users_created_by",
                         column: x => x.created_by,
@@ -79,36 +133,6 @@ namespace galaxy_api.Data.Migrations
                 comment: "ผู้ใช้ที่ล็อกอินเข้าระบบ");
 
             migrationBuilder.CreateTable(
-                name: "audit_logs",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "uuid", nullable: false, defaultValueSql: "gen_random_uuid()", comment: "รหัสบันทึก audit (UUID)"),
-                    actor_type = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, comment: "ประเภทผู้กระทำ: user = ผู้ใช้ในระบบ, system = ระบบ, platform = ค่าจากแบบเดิม (รอทบทวน)"),
-                    actor_user_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "ผู้ใช้ที่ทำรายการ (FK users.id)"),
-                    platform_actor_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "คอลัมน์จากแบบเดิมที่มีฐานกลาง ไม่มี FK (รอทบทวน)"),
-                    action = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "ชื่อการกระทำ"),
-                    entity_type = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "ประเภทข้อมูลที่ถูกกระทำ เช่น role, user, menu"),
-                    entity_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "รหัสของข้อมูลที่ถูกกระทำ"),
-                    old_values = table.Column<string>(type: "jsonb", nullable: true, comment: "ค่าก่อนเปลี่ยน"),
-                    new_values = table.Column<string>(type: "jsonb", nullable: true, comment: "ค่าหลังเปลี่ยน"),
-                    ip_address = table.Column<string>(type: "character varying(45)", maxLength: 45, nullable: true, comment: "IP ของผู้กระทำ"),
-                    user_agent = table.Column<string>(type: "character varying(255)", maxLength: 255, nullable: true, comment: "User-Agent ของผู้กระทำ"),
-                    created_at = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false, defaultValueSql: "CURRENT_TIMESTAMP", comment: "เวลาที่เกิดเหตุการณ์ (UTC)")
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("pk_audit_logs", x => x.id);
-                    table.CheckConstraint("ck_audit_logs_actor_type", "actor_type IN ('user','system','platform')");
-                    table.ForeignKey(
-                        name: "fk_audit_logs_users_actor_user_id",
-                        column: x => x.actor_user_id,
-                        principalTable: "users",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Restrict);
-                },
-                comment: "ประวัติการกระทำในระบบ");
-
-            migrationBuilder.CreateTable(
                 name: "master_menus",
                 columns: table => new
                 {
@@ -116,8 +140,8 @@ namespace galaxy_api.Data.Migrations
                     parent_id = table.Column<Guid>(type: "uuid", nullable: true, comment: "เมนูแม่ (FK master_menus.id) NULL = เมนูระดับบนสุด"),
                     code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, comment: "รหัสเมนูสำหรับอ้างอิงข้ามระบบ ไม่ซ้ำ ไม่เป็นค่าว่าง"),
                     name_th = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "ชื่อเมนูภาษาไทย"),
-                    name_en = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "ชื่อเมนูภาษาอังกฤษ"),
-                    route = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true, comment: "path ของหน้าจอที่เมนูนี้เปิด ว่างได้เมื่อเป็นเมนูกลุ่มที่ไม่มีหน้าของตัวเอง"),
+                    name_en = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true, comment: "ชื่อเมนูภาษาอังกฤษ (ว่างได้)"),
+                    route = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true, comment: "path ของหน้าจอที่เมนูนี้เปิด ไม่ซ้ำ (นับเฉพาะเมนูที่ยังไม่ถูกลบ) ว่างได้เมื่อเป็นเมนูกลุ่มที่ไม่มีหน้าของตัวเอง"),
                     icon = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true, comment: "ชื่อไอคอนที่แสดงข้างเมนู"),
                     sort_order = table.Column<int>(type: "integer", nullable: false, defaultValue: 0, comment: "ลำดับการแสดงภายใต้เมนูแม่เดียวกัน (น้อยก่อน)"),
                     is_active = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true, comment: "ซ่อน/แสดงเมนูโดยไม่ต้องลบ"),
@@ -216,6 +240,7 @@ namespace galaxy_api.Data.Migrations
                     code = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false, comment: "รหัสบทบาทสำหรับอ้างอิงในโค้ด ไม่ซ้ำ (นับเฉพาะแถวที่ยังไม่ถูกลบ)"),
                     name_th = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false, comment: "ชื่อบทบาทที่แสดงบนหน้าจอ"),
                     name_en = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true, comment: "ชื่อบทบาทในภาษาอังกฤษ"),
+                    icon = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true, comment: "ชื่อ icon ของบทบาท เช่น IconShieldCog (ว่างได้)"),
                     is_active = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true, comment: "เปิด/ปิดบทบาทชั่วคราว FALSE = ผู้ใช้ที่มีบทบาทนี้ไม่ได้รับสิทธิ์จากบทบาทนี้"),
                     is_super_admin = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false, comment: "TRUE = ผู้ดูแลสูงสุด ผ่านการตรวจสิทธิ์ทุกอย่าง"),
                     is_system = table.Column<bool>(type: "boolean", nullable: false, defaultValue: false, comment: "บทบาทที่ระบบสร้างให้ (seed) ห้ามแก้ไขหรือลบผ่านหน้าจอ"),
@@ -349,6 +374,28 @@ namespace galaxy_api.Data.Migrations
                 columns: new[] { "entity_type", "entity_id" });
 
             migrationBuilder.CreateIndex(
+                name: "ix_master_departments_code",
+                table: "master_departments",
+                column: "code",
+                unique: true,
+                filter: "deleted_at IS NULL");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_master_departments_created_by",
+                table: "master_departments",
+                column: "created_by");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_master_departments_deleted_by",
+                table: "master_departments",
+                column: "deleted_by");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_master_departments_updated_by",
+                table: "master_departments",
+                column: "updated_by");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_master_menus_code",
                 table: "master_menus",
                 column: "code",
@@ -369,6 +416,13 @@ namespace galaxy_api.Data.Migrations
                 name: "ix_master_menus_parent_id",
                 table: "master_menus",
                 column: "parent_id");
+
+            migrationBuilder.CreateIndex(
+                name: "ix_master_menus_route",
+                table: "master_menus",
+                column: "route",
+                unique: true,
+                filter: "deleted_at IS NULL");
 
             migrationBuilder.CreateIndex(
                 name: "ix_master_menus_updated_by",
@@ -466,14 +520,63 @@ namespace galaxy_api.Data.Migrations
                 column: "deleted_by");
 
             migrationBuilder.CreateIndex(
+                name: "ix_users_department_id",
+                table: "users",
+                column: "department_id");
+
+            migrationBuilder.CreateIndex(
                 name: "ix_users_updated_by",
                 table: "users",
                 column: "updated_by");
+
+            migrationBuilder.AddForeignKey(
+                name: "fk_audit_logs_users_actor_user_id",
+                table: "audit_logs",
+                column: "actor_user_id",
+                principalTable: "users",
+                principalColumn: "id",
+                onDelete: ReferentialAction.Restrict);
+
+            migrationBuilder.AddForeignKey(
+                name: "fk_master_departments_users_created_by",
+                table: "master_departments",
+                column: "created_by",
+                principalTable: "users",
+                principalColumn: "id",
+                onDelete: ReferentialAction.Restrict);
+
+            migrationBuilder.AddForeignKey(
+                name: "fk_master_departments_users_deleted_by",
+                table: "master_departments",
+                column: "deleted_by",
+                principalTable: "users",
+                principalColumn: "id",
+                onDelete: ReferentialAction.Restrict);
+
+            migrationBuilder.AddForeignKey(
+                name: "fk_master_departments_users_updated_by",
+                table: "master_departments",
+                column: "updated_by",
+                principalTable: "users",
+                principalColumn: "id",
+                onDelete: ReferentialAction.Restrict);
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropForeignKey(
+                name: "fk_master_departments_users_created_by",
+                table: "master_departments");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_master_departments_users_deleted_by",
+                table: "master_departments");
+
+            migrationBuilder.DropForeignKey(
+                name: "fk_master_departments_users_updated_by",
+                table: "master_departments");
+
             migrationBuilder.DropTable(
                 name: "audit_logs");
 
@@ -503,6 +606,9 @@ namespace galaxy_api.Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "users");
+
+            migrationBuilder.DropTable(
+                name: "master_departments");
         }
     }
 }

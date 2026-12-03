@@ -10,6 +10,7 @@ public static class MessageKeys
     public const string User = "USER";
     public const string Permission = "PERMISSION";
     public const string MasterMenu = "MASTER_MENU";
+    public const string Department = "DEPARTMENT";
     public const string Password = "PASSWORD";
 
     // สำเร็จ
@@ -34,6 +35,8 @@ public static class MessageKeys
     public const string FieldQuery = "FIELD_QUERY";
     public const string FieldName = "FIELD_NAME";
     public const string FieldEmail = "FIELD_EMAIL";
+    public const string FieldPhone = "FIELD_PHONE";
+    public const string FieldDepartmentId = "FIELD_DEPARTMENT_ID";
     public const string FieldPassword = "FIELD_PASSWORD";
     public const string FieldCurrentPassword = "FIELD_CURRENT_PASSWORD";
     public const string FieldNewPassword = "FIELD_NEW_PASSWORD";

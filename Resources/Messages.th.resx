@@ -6,6 +6,7 @@
   <data name="USER"><value>ผู้ใช้</value></data>
   <data name="PERMISSION"><value>สิทธิ์</value></data>
   <data name="MASTER_MENU"><value>เมนู</value></data>
+  <data name="DEPARTMENT"><value>แผนก</value></data>
   <data name="PASSWORD"><value>รหัสผ่าน</value></data>
 
   <!-- สำเร็จ -->
@@ -55,6 +56,8 @@
   <data name="FIELD_PAGE"><value>หน้า</value></data>
   <data name="FIELD_QUERY"><value>คำค้นหา</value></data>
   <data name="FIELD_NAME"><value>ชื่อ</value></data>
+  <data name="FIELD_PHONE"><value>เบอร์โทรศัพท์</value></data>
+  <data name="FIELD_DEPARTMENT_ID"><value>แผนก</value></data>
   <data name="FIELD_EMAIL"><value>อีเมล</value></data>
   <data name="FIELD_REFRESH_TOKEN"><value>refresh token</value></data>
   <data name="FIELD_CURRENT_PASSWORD"><value>รหัสผ่านปัจจุบัน</value></data>

@@ -6,6 +6,7 @@ public record RoleDetailResponse(
     string Code,
     string NameTh,
     string? NameEn,
+    string? Icon,
     bool IsActive,
     bool IsSuperAdmin,
     bool IsSystem,

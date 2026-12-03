@@ -6,6 +6,7 @@
   <data name="USER"><value>User</value></data>
   <data name="PERMISSION"><value>Permission</value></data>
   <data name="MASTER_MENU"><value>Menu</value></data>
+  <data name="DEPARTMENT"><value>Department</value></data>
   <data name="PASSWORD"><value>Password</value></data>
 
   <!-- Success -->
@@ -55,6 +56,8 @@
   <data name="FIELD_PAGE"><value>Page</value></data>
   <data name="FIELD_QUERY"><value>Search text</value></data>
   <data name="FIELD_NAME"><value>Name</value></data>
+  <data name="FIELD_PHONE"><value>Phone</value></data>
+  <data name="FIELD_DEPARTMENT_ID"><value>Department</value></data>
   <data name="FIELD_EMAIL"><value>Email</value></data>
   <data name="FIELD_REFRESH_TOKEN"><value>Refresh token</value></data>
   <data name="FIELD_CURRENT_PASSWORD"><value>Current password</value></data>

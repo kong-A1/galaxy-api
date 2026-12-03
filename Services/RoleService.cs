@@ -64,7 +64,8 @@ public class RoleService(AppDbContext db) : IRoleService
             {
                 Code = x.Code,
                 NameTh = x.NameTh.Trim(),
-                NameEn = x.NameEn.TrimToNull()
+                NameEn = x.NameEn.TrimToNull(),
+                Icon = x.Icon.TrimToNull()
             })
             .ToList();
 
@@ -160,6 +161,7 @@ public class RoleService(AppDbContext db) : IRoleService
         // 3. แก้ค่า แล้วบันทึก
         role.NameTh = request.NameTh.Trim();
         role.NameEn = request.NameEn.TrimToNull();
+        role.Icon = request.Icon.TrimToNull();
         role.IsActive = isActive;
 
         await db.SaveChangesAsync(ct);
@@ -211,7 +213,7 @@ public class RoleService(AppDbContext db) : IRoleService
 
     // แปลง entity เป็น response (เขียนไว้ที่เดียว)
     private static RoleResponse ToResponse(Role x) =>
-        new(x.Id, x.Code, x.NameTh, x.NameEn, x.IsActive, x.IsSuperAdmin, x.IsSystem);
+        new(x.Id, x.Code, x.NameTh, x.NameEn, x.Icon, x.IsActive, x.IsSuperAdmin, x.IsSystem);
 
     // role พร้อม permission ที่ได้รับ (เรียงตาม module และ code)
     private async Task<RoleDetailResponse> ToDetailAsync(Role role, CancellationToken ct)
@@ -226,7 +228,7 @@ public class RoleService(AppDbContext db) : IRoleService
             .ToListAsync(ct);
 
         return new RoleDetailResponse(
-            role.Id, role.Code, role.NameTh, role.NameEn, role.IsActive, role.IsSuperAdmin, role.IsSystem,
+            role.Id, role.Code, role.NameTh, role.NameEn, role.Icon, role.IsActive, role.IsSuperAdmin, role.IsSystem,
             permissions.Select(PermissionResponse.From).ToList());
     }
 }

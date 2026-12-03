@@ -19,6 +19,7 @@ public class DatabaseSeeder(
         var systemUser = await SeedSystemUserAsync(ct);
         await SeedSuperAdminRoleAsync(systemUser.Id, ct);
         await SeedPermissionsAsync(ct);
+        await SeedDepartmentsAsync(systemUser.Id, ct);
         await SeedMenusAsync(menus ?? SeedData.Menus, systemUser.Id, ct);
         await SeedFirstAdminAsync(systemUser.Id, ct);
     }
@@ -63,6 +64,7 @@ public class DatabaseSeeder(
             Code = SeedData.SuperAdminRoleCode,
             NameTh = SeedData.SuperAdminRoleNameTh,
             NameEn = SeedData.SuperAdminRoleNameEn,
+            Icon = SeedData.SuperAdminRoleIcon,
             IsSuperAdmin = true,   // ข้ามการตรวจสิทธิ์ทั้งหมด
             IsSystem = true,       // แก้ไขหรือลบผ่าน API ไม่ได้
             CreatedBy = systemUserId,
@@ -98,6 +100,30 @@ public class DatabaseSeeder(
         await db.SaveChangesAsync(ct);
 
         logger.LogInformation("Seed: created permissions {Codes}", string.Join(", ", missing.Select(x => x.Code)));
+    }
+
+    // เพิ่มเฉพาะแผนกที่ยังไม่เคยมี (รวมที่ถูกลบ เพื่อไม่สร้างคืน) แผนกที่มีอยู่ไม่ถูกแก้
+    private async Task SeedDepartmentsAsync(Guid systemUserId, CancellationToken ct)
+    {
+        var existing = await db.MasterDepartments.IgnoreQueryFilters().Select(x => x.Code).ToListAsync(ct);
+        var missing = SeedData.Departments
+            .Where(d => !existing.Contains(d.Code))
+            .Select(d => new MasterDepartment
+            {
+                Code = d.Code,
+                NameTh = d.NameTh,
+                NameEn = d.NameEn,
+                CreatedBy = systemUserId,
+                UpdatedBy = systemUserId
+            })
+            .ToList();
+
+        if (missing.Count == 0) return;
+
+        db.MasterDepartments.AddRange(missing);
+        await db.SaveChangesAsync(ct);
+
+        logger.LogInformation("Seed: created departments {Codes}", string.Join(", ", missing.Select(x => x.Code)));
     }
 
     // เพิ่มเฉพาะเมนูที่ยังไม่เคยมี (รวมที่ถูกลบ เพื่อไม่สร้างคืน) พร้อมสิทธิ์ที่ผูก เมนูที่มีอยู่ไม่ถูกแก้

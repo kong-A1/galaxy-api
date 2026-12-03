@@ -23,6 +23,7 @@ public static class SeedData
     public const string SuperAdminRoleCode = "superadmin";
     public const string SuperAdminRoleNameTh = "ผู้ดูแลระบบสูงสุด";
     public const string SuperAdminRoleNameEn = "Super Admin";
+    public const string SuperAdminRoleIcon = "IconShieldCog";
 
     // (code, ชื่อไทย, ชื่ออังกฤษ) module = ส่วนหน้าของ code เช่น "role"
     public static readonly (string Code, string NameTh, string NameEn)[] Permissions =
@@ -40,7 +41,20 @@ public static class SeedData
         ("menu:read", "ดูเมนู", "View menus"),
         ("menu:create", "สร้างเมนู", "Create menus"),
         ("menu:update", "แก้ไขเมนู", "Update menus"),
-        ("menu:delete", "ลบเมนู", "Delete menus")
+        ("menu:delete", "ลบเมนู", "Delete menus"),
+        ("department:read", "ดูแผนก", "View departments"),
+        ("department:create", "สร้างแผนก", "Create departments"),
+        ("department:update", "แก้ไขแผนก", "Update departments"),
+        ("department:delete", "ลบแผนก", "Delete departments")
+    ];
+
+    // แผนกเริ่มต้น (code, ชื่อไทย, ชื่ออังกฤษ)
+    public static readonly (string Code, string NameTh, string NameEn)[] Departments =
+    [
+        ("it", "เทคโนโลยีสารสนเทศ", "Information Technology"),
+        ("marketing", "การตลาด", "Marketing"),
+        ("sales", "ฝ่ายขาย", "Sales"),
+        ("customer_service", "บริการลูกค้า", "Customer Service")
     ];
 
     // เรียงเมนูแม่ไว้ก่อนเมนูย่อย (ซ้อนได้ 2 ระดับ) route = ชื่อ route ของหน้าใน CMS ใส่เฉพาะเมนูที่มีหน้าแล้ว

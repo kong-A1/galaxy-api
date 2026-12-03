@@ -125,7 +125,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         await CreateAndGetIdAsync("anna@test.local", "Anna");
         await CreateAndGetIdAsync("bob@test.local", "Bob");
         var carol = await CreateAndGetIdAsync("carol@shop.local", "Carol");
-        await Client.PutAsJsonAsync($"/api/users/{carol}", new { name = "Carol", email = "carol@shop.local", isActive = false, roleIds = Array.Empty<Guid>() });
+        await Client.PutAsJsonAsync($"/api/users/{carol}", new { name = "Carol", email = "carol@shop.local", phone = Phone, departmentId = await DepartmentIdAsync(), isActive = false, roleIds = Array.Empty<Guid>() });
 
         Assert.Equal(["Anna", "Bob", "Carol"], await NamesAsync("/api/users"));
         Assert.Equal(["Carol"], await NamesAsync("/api/users?q=SHOP"));
@@ -176,7 +176,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var id = await CreateAndGetIdAsync("update@test.local", roleIds: [a.Id]);
 
         var response = await Client.PutAsJsonAsync($"/api/users/{id}",
-            new { name = " ใหม่ ", email = "new@test.local", isActive = false, roleIds = new[] { b.Id } });
+            new { name = " ใหม่ ", email = "new@test.local", phone = Phone, departmentId = await DepartmentIdAsync(), isActive = false, roleIds = new[] { b.Id } });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await ReadJsonAsync(response);
@@ -197,7 +197,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var id = await CreateAndGetIdAsync("own@test.local");
 
         var response = await Client.PutAsJsonAsync($"/api/users/{id}",
-            new { name = "Renamed", email = "OWN@test.local", isActive = true, roleIds = Array.Empty<Guid>() });
+            new { name = "Renamed", email = "OWN@test.local", phone = Phone, departmentId = await DepartmentIdAsync(), isActive = true, roleIds = Array.Empty<Guid>() });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -209,7 +209,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var id = await CreateAndGetIdAsync("me@test.local");
 
         var response = await Client.PutAsJsonAsync($"/api/users/{id}",
-            new { name = "Me", email = "taken@test.local", isActive = true, roleIds = Array.Empty<Guid>() });
+            new { name = "Me", email = "taken@test.local", phone = Phone, departmentId = await DepartmentIdAsync(), isActive = true, roleIds = Array.Empty<Guid>() });
 
         await AssertErrorAsync(response, HttpStatusCode.Conflict, "ALREADY_EXISTS");
     }
@@ -221,7 +221,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var systemId = await WithDbAsync(db => db.Users.Select(u => u.Id).SingleAsync());
 
         var response = await Client.PutAsJsonAsync($"/api/users/{systemId}",
-            new { name = "x", email = "x@test.local", isActive = true, roleIds = Array.Empty<Guid>() });
+            new { name = "x", email = "x@test.local", phone = Phone, departmentId = await DepartmentIdAsync(), isActive = true, roleIds = Array.Empty<Guid>() });
 
         await AssertErrorAsync(response, HttpStatusCode.NotFound, "NOT_FOUND");
     }
@@ -245,7 +245,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var id = await CreateAndGetIdAsync("boss@test.local", roleIds: [super.Id]);
 
         var response = await Client.PutAsJsonAsync($"/api/users/{id}",
-            new { name = "Boss", email = "boss@test.local", isActive = false, roleIds = new[] { super.Id } });
+            new { name = "Boss", email = "boss@test.local", phone = Phone, departmentId = await DepartmentIdAsync(), isActive = false, roleIds = new[] { super.Id } });
 
         var body = await AssertErrorAsync(response, HttpStatusCode.Conflict, "LAST_SUPER_ADMIN");
         Assert.Equal("ต้องมีผู้ใช้ที่เป็นผู้ดูแลสูงสุดและใช้งานได้อย่างน้อย 1 คน", body.GetProperty("message").GetString());
@@ -258,7 +258,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var id = await CreateAndGetIdAsync("boss@test.local", roleIds: [super.Id]);
 
         var response = await Client.PutAsJsonAsync($"/api/users/{id}",
-            new { name = "Boss", email = "boss@test.local", isActive = true, roleIds = Array.Empty<Guid>() });
+            new { name = "Boss", email = "boss@test.local", phone = Phone, departmentId = await DepartmentIdAsync(), isActive = true, roleIds = Array.Empty<Guid>() });
 
         await AssertErrorAsync(response, HttpStatusCode.Conflict, "LAST_SUPER_ADMIN");
     }
@@ -271,7 +271,7 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
         var id = await CreateAndGetIdAsync("boss@test.local", roleIds: [super.Id]);
 
         var response = await Client.PutAsJsonAsync($"/api/users/{id}",
-            new { name = "Boss", email = "boss@test.local", isActive = false, roleIds = new[] { super.Id } });
+            new { name = "Boss", email = "boss@test.local", phone = Phone, departmentId = await DepartmentIdAsync(), isActive = false, roleIds = new[] { super.Id } });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -336,8 +336,11 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
 
     // ===== ตัวช่วย =====
 
-    private Task<HttpResponseMessage> CreateAsync(string name, string email, Guid[] roleIds) =>
-        Client.PostAsJsonAsync("/api/users", new { name, email, password = Password, roleIds });
+    private const string Phone = "0812345678";
+
+    private async Task<HttpResponseMessage> CreateAsync(string name, string email, Guid[] roleIds) =>
+        await Client.PostAsJsonAsync("/api/users",
+            new { name, email, password = Password, phone = Phone, departmentId = await DepartmentIdAsync(), roleIds });
 
     private async Task<Guid> CreateAndGetIdAsync(string email, string name = "Test", Guid[]? roleIds = null)
     {
