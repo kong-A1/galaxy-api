@@ -6,6 +6,7 @@
   <data name="USER"><value>User</value></data>
   <data name="PERMISSION"><value>Permission</value></data>
   <data name="MASTER_MENU"><value>Menu</value></data>
+  <data name="PASSWORD"><value>Password</value></data>
 
   <!-- Success -->
   <data name="OK"><value>OK</value></data>
@@ -56,6 +57,10 @@
   <data name="FIELD_NAME"><value>Name</value></data>
   <data name="FIELD_EMAIL"><value>Email</value></data>
   <data name="FIELD_REFRESH_TOKEN"><value>Refresh token</value></data>
+  <data name="FIELD_CURRENT_PASSWORD"><value>Current password</value></data>
+  <data name="FIELD_NEW_PASSWORD"><value>New password</value></data>
+  <data name="CURRENT_PASSWORD_INCORRECT"><value>The current password is incorrect</value></data>
+  <data name="PASSWORD_SAME_AS_CURRENT"><value>The new password must be different from the current password</value></data>
   <data name="FIELD_PASSWORD"><value>Password</value></data>
   <data name="FIELD_ROLE_IDS"><value>Roles</value></data>
   <data name="FIELD_MODULE"><value>Module</value></data>

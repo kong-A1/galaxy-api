@@ -11,6 +11,20 @@ public record RefreshRequest
     public string RefreshToken { get; init; } = "";
 }
 
+public record ChangePasswordRequest
+{
+    [Display(Name = MessageKeys.FieldCurrentPassword)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    [StringLength(128, ErrorMessage = MessageKeys.FieldMaxLength)]
+    public string CurrentPassword { get; init; } = "";
+
+    // ความยาวเท่ากับรหัสผ่านตอนสร้างผู้ใช้
+    [Display(Name = MessageKeys.FieldNewPassword)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    [StringLength(128, MinimumLength = 8, ErrorMessage = MessageKeys.FieldLengthRange)]
+    public string NewPassword { get; init; } = "";
+}
+
 public record LoginRequest
 {
     [Display(Name = MessageKeys.FieldEmail)]
