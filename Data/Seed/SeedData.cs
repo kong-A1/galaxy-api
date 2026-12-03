@@ -1,5 +1,16 @@
 namespace galaxy_api.Data.Seed;
 
+// เมนูตั้งต้น: ParentCode ว่าง = เมนูระดับบนสุด, PermissionCodes ต้องอยู่ใน SeedData.Permissions
+public record SeedMenu(
+    string Code,
+    string? ParentCode,
+    string NameTh,
+    string? NameEn,
+    string? Route,
+    string? Icon,
+    int SortOrder,
+    string[] PermissionCodes);
+
 // ข้อมูลตั้งต้นที่ทุกฐานต้องมี ใส่ด้วยคำสั่ง seed (ดู DatabaseSeeder)
 // id ให้ฐานสร้างเอง แต่ละแถวหาด้วย email หรือ code
 // เพิ่มข้อมูลที่นี่ได้ แถวที่มีอยู่แล้วจะไม่ถูกแก้
@@ -30,5 +41,16 @@ public static class SeedData
         ("menu:create", "สร้างเมนู", "Create menus"),
         ("menu:update", "แก้ไขเมนู", "Update menus"),
         ("menu:delete", "ลบเมนู", "Delete menus")
+    ];
+
+    // เรียงเมนูแม่ไว้ก่อนเมนูย่อย (ซ้อนได้ 2 ระดับ) route ยังว่าง รอหน้าจริงของ CMS
+    // เมนูแม่ไม่ผูกสิทธิ์ จะแสดงเมื่อมีเมนูย่อยที่เห็น
+    public static readonly SeedMenu[] Menus =
+    [
+        new("user_settings", null, "ตั้งค่าผู้ใช้งาน", "User Settings", null, "IconUserCog", 1, []),
+        new("roles", "user_settings", "บทบาท", "Roles", null, "IconDialpad", 1, ["role:read"]),
+        new("permissions", "user_settings", "สิทธิ์", "Permissions", null, "IconShieldCog", 2, ["permission:read"]),
+        new("users", "user_settings", "ผู้ใช้", "Users", null, "IconUserCog", 3, ["user:read"]),
+        new("menus", "user_settings", "เมนู", "Menus", null, "IconList", 4, ["menu:read"])
     ];
 }
