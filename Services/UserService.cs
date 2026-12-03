@@ -13,7 +13,8 @@ using Npgsql;
 
 namespace galaxy_api.Services;
 
-public class UserService(AppDbContext db, IPasswordHasher<User> passwordHasher) : IUserService
+public class UserService(
+    AppDbContext db, IPasswordHasher<User> passwordHasher, ICurrentUser currentUser) : IUserService
 {
     // unique index บน lower(email) ที่ยังไม่ถูกลบ (สร้างใน migration AddUsersEmailLowerIndex)
     private const string EmailIndex = "ux_users_email_lower";
@@ -50,6 +51,17 @@ public class UserService(AppDbContext db, IPasswordHasher<User> passwordHasher) 
         var items = users.Select(x => ToResponse(x, roles)).ToList();
 
         return new PagedResult<UserResponse>(items, new PageMeta(request.Page, request.PageSize, total));
+    }
+
+    // ผู้ใช้ที่ login อยู่ (จาก sub ใน token) ถ้าไม่รู้ว่าใคร หรือถูกลบหรือปิดใช้งานแล้ว = 401
+    public async Task<ServiceResult<UserResponse>> GetMeAsync(CancellationToken ct)
+    {
+        if (currentUser.UserId is not Guid userId) return ErrorStatus.Unauthorized;
+
+        var result = await GetUserByIdAsync(userId, ct);
+        if (!result.IsSuccess || !result.Data!.IsActive) return ErrorStatus.Unauthorized;
+
+        return result;
     }
 
     public async Task<ServiceResult<UserResponse>> GetUserByIdAsync(Guid id, CancellationToken ct)

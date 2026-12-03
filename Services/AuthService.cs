@@ -25,7 +25,7 @@ public class AuthService(
     // hash ปลอมไว้ตรวจเมื่อไม่พบผู้ใช้ เพื่อให้เวลาตอบใกล้เคียงกับกรณีรหัสผ่านผิด (ไม่บอกว่าอีเมลนี้มีในระบบ)
     private static readonly string DummyHash = new PasswordHasher<User>().HashPassword(null!, "dummy-password");
 
-    public async Task<ServiceResult<AuthResponse>> LoginAsync(LoginRequest request, ClientInfo client, CancellationToken ct)
+    public async Task<ServiceResult<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken ct)
     {
         var email = request.Email.Trim().ToLower();
         var user = await db.Users.SingleOrDefaultAsync(x => x.Email.ToLower() == email, ct);
@@ -57,11 +57,11 @@ public class AuthService(
         user.LockedUntil = null;
         user.LastLoginAt = now;
 
-        return await IssueTokensAsync(user, Guid.NewGuid(), client, ct);
+        return await IssueTokensAsync(user, Guid.NewGuid(), ct);
     }
 
     // เปลี่ยนรหัสผ่านของผู้ใช้ที่ login อยู่ (ดูจาก sub ใน token) แล้วยกเลิก refresh token เดิมทุกใบ และออกชุดใหม่ให้เครื่องนี้
-    public async Task<ServiceResult<AuthResponse>> ChangePasswordAsync(ChangePasswordRequest request, ClientInfo client, CancellationToken ct)
+    public async Task<ServiceResult<AuthResponse>> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct)
     {
         if (currentUser.UserId is not Guid userId) return ErrorStatus.Unauthorized;
 
@@ -95,7 +95,7 @@ public class AuthService(
             .Where(x => x.UserId == userId && x.RevokedAt == null)
             .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, now), ct);
 
-        var tokens = await IssueTokensAsync(user, Guid.NewGuid(), client, ct);
+        var tokens = await IssueTokensAsync(user, Guid.NewGuid(), ct);
         await tx.CommitAsync(ct);
 
         return tokens;
@@ -113,7 +113,7 @@ public class AuthService(
     }
 
     // แลก refresh token เก่าเป็นชุดใหม่ (ใช้ได้ครั้งเดียว) ถ้ามีการใช้ token ที่ใช้ไปแล้วซ้ำ ถือว่าอาจถูกขโมย จึงยกเลิกทั้ง family
-    public async Task<ServiceResult<AuthResponse>> RefreshAsync(RefreshRequest request, ClientInfo client, CancellationToken ct)
+    public async Task<ServiceResult<AuthResponse>> RefreshAsync(RefreshRequest request, CancellationToken ct)
     {
         var hash = tokens.HashRefreshToken(request.RefreshToken);
         var token = await db.RefreshTokens.AsNoTracking().SingleOrDefaultAsync(x => x.TokenHash == hash, ct);
@@ -147,7 +147,7 @@ public class AuthService(
             return ErrorStatus.SessionExpired;
         }
 
-        return await IssueTokensAsync(user, token.FamilyId, client, ct);
+        return await IssueTokensAsync(user, token.FamilyId, ct);
     }
 
     // ออกจากระบบ: ยกเลิกทั้ง family ของ refresh token นี้ ไม่พบ token ก็ถือว่าสำเร็จ (เรียกซ้ำได้ และไม่บอกว่า token มีจริงหรือไม่)
@@ -174,8 +174,9 @@ public class AuthService(
     }
 
     // ออก access token + refresh token ใหม่ (familyId เดียวกันคือ login ครั้งเดียวกัน) และบันทึกลงฐาน
-    private async Task<AuthResponse> IssueTokensAsync(User user, Guid familyId, ClientInfo client, CancellationToken ct)
+    private async Task<AuthResponse> IssueTokensAsync(User user, Guid familyId, CancellationToken ct)
     {
+        var client = currentUser.Client;
         var claims = await LoadClaimsAsync(user.Id, ct);
         var (refreshToken, refreshHash) = tokens.CreateRefreshToken();
 
