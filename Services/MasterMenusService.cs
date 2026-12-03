@@ -11,7 +11,7 @@ using Npgsql;
 
 namespace galaxy_api.Services;
 
-public class MasterMenusService(AppDbContext db) : IMasterMenusService
+public class MasterMenusService(AppDbContext db, ICurrentUser currentUser) : IMasterMenusService
 {
     public async Task<List<MasterMenusResponse>> GetMenusAsync(CancellationToken ct)
     {
@@ -24,9 +24,11 @@ public class MasterMenusService(AppDbContext db) : IMasterMenusService
 
     // เมนูที่ผู้ใช้เห็น: เมนูที่ใช้งานอยู่และผู้ใช้มีสิทธิ์อย่างน้อย 1 อย่างที่ผูกไว้ (ผู้ดูแลสูงสุดเห็นทุกเมนู)
     // เมนูที่ไม่ผูกสิทธิ์เลยเห็นได้เฉพาะผู้ดูแลสูงสุด เมนูแม่จะแสดงเมื่อมีเมนูย่อยที่เห็น
-    public async Task<List<MasterMenusResponse>> GetMyMenusAsync(
-        IReadOnlySet<string> permissions, bool isSuperAdmin, CancellationToken ct)
+    public async Task<ServiceResult<List<MasterMenusResponse>>> GetMyMenusAsync(CancellationToken ct)
     {
+        var permissions = currentUser.Permissions;
+        var isSuperAdmin = currentUser.IsSuperAdmin;
+
         var active = await db.MasterMenus.AsNoTracking()
             .Where(x => x.IsActive)
             .OrderBy(x => x.SortOrder).ThenBy(x => x.Code)

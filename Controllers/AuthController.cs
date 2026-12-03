@@ -19,7 +19,7 @@ public class AuthController(IAuthService authService) : ApiController
     [ApiErrors(Resource, nameof(ErrorStatus.InvalidCredentials), nameof(ErrorStatus.AccountLocked))]
     public async Task<ActionResult<ApiResponse<AuthResponse>>> Login(LoginRequest request, CancellationToken ct)
     {
-        var result = await authService.LoginAsync(request, Client(), ct);
+        var result = await authService.LoginAsync(request, ct);
         return Respond(result, Resource);
     }
 
@@ -27,7 +27,7 @@ public class AuthController(IAuthService authService) : ApiController
     [ApiErrors(Resource, nameof(ErrorStatus.SessionExpired))]
     public async Task<ActionResult<ApiResponse<AuthResponse>>> Refresh(RefreshRequest request, CancellationToken ct)
     {
-        var result = await authService.RefreshAsync(request, Client(), ct);
+        var result = await authService.RefreshAsync(request, ct);
         return Respond(result, Resource);
     }
 
@@ -37,8 +37,4 @@ public class AuthController(IAuthService authService) : ApiController
         await authService.LogoutAsync(request, ct);
         return Success<object?>(null, MessageKeys.LoggedOut);
     }
-
-    private ClientInfo Client() => new(
-        HttpContext.Connection.RemoteIpAddress?.ToString(),
-        Request.Headers.UserAgent.ToString());
 }

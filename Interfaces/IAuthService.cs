@@ -6,8 +6,8 @@ namespace galaxy_api.Interfaces;
 
 public interface IAuthService
 {
-    Task<ServiceResult<AuthResponse>> LoginAsync(LoginRequest request, ClientInfo client, CancellationToken ct);
-    Task<ServiceResult<AuthResponse>> RefreshAsync(RefreshRequest request, ClientInfo client, CancellationToken ct);
+    Task<ServiceResult<AuthResponse>> LoginAsync(LoginRequest request, CancellationToken ct);
+    Task<ServiceResult<AuthResponse>> RefreshAsync(RefreshRequest request, CancellationToken ct);
     Task LogoutAsync(RefreshRequest request, CancellationToken ct);
-    Task<ServiceResult<AuthResponse>> ChangePasswordAsync(ChangePasswordRequest request, ClientInfo client, CancellationToken ct);
+    Task<ServiceResult<AuthResponse>> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken ct);
 }

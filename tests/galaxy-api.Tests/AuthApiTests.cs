@@ -31,6 +31,8 @@ public class AuthApiTests(ApiFactory factory) : ApiTestBase(factory)
             return p;
         });
 
+        Client.DefaultRequestHeaders.UserAgent.ParseAdd("galaxy-test/1.0");
+
         // อีเมลไม่สนตัวพิมพ์เล็กใหญ่
         var response = await LoginAsync("admin@test.LOCAL");
 
@@ -50,6 +52,7 @@ public class AuthApiTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal(user.Id, stored.UserId);
         Assert.NotEqual(refresh, stored.TokenHash);
         Assert.Equal(64, stored.TokenHash.Length);
+        Assert.Equal("galaxy-test/1.0", stored.UserAgent);
         Assert.True(stored.ExpiresAt > DateTimeOffset.UtcNow.AddDays(6));
         Assert.NotNull((await WithDbAsync(db => db.Users.SingleAsync(u => u.Id == user.Id))).LastLoginAt);
     }
