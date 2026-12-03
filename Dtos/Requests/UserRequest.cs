@@ -14,6 +14,13 @@ public record UserListRequest : PageRequest
     // ไม่ส่ง = ทั้งหมด
     [Display(Name = MessageKeys.FieldIsActive)]
     public bool? IsActive { get; init; }
+
+    // เฉพาะผู้ใช้ที่ถือ role นี้ / อยู่แผนกนี้ (ไม่ส่ง = ทั้งหมด, id ที่ไม่มี = ไม่พบใครเลย)
+    [Display(Name = MessageKeys.FieldRoleIds)]
+    public Guid? RoleId { get; init; }
+
+    [Display(Name = MessageKeys.FieldDepartmentId)]
+    public Guid? DepartmentId { get; init; }
 }
 
 public record CreateUserRequest

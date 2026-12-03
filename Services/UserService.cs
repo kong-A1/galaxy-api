@@ -38,6 +38,18 @@ public class UserService(
             query = query.Where(x => x.IsActive == isActive);
         }
 
+        if (request.RoleId is Guid roleId)
+        {
+            // role ที่ถูกลบแล้วไม่นับ (query filter ของ Roles)
+            query = query.Where(x => db.UserRoles.Any(ur =>
+                ur.UserId == x.Id && ur.RoleId == roleId && db.Roles.Any(r => r.Id == roleId)));
+        }
+
+        if (request.DepartmentId is Guid departmentId)
+        {
+            query = query.Where(x => x.DepartmentId == departmentId);
+        }
+
         var total = await query.CountAsync(ct);
 
         var users = await query
