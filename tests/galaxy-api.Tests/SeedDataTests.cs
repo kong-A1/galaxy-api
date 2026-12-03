@@ -75,7 +75,10 @@ public class SeedDataTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal(SeedData.Menus.Select(m => m.Code).Order(), menus.Select(m => m.Code).Order());
         var parent = menus.Single(m => m.ParentId is null);
         Assert.All(menus.Where(m => m != parent), m => Assert.Equal(parent.Id, m.ParentId));
-        Assert.Equal(4, await WithDbAsync(db => db.MenuPermissions.CountAsync()));
+        Assert.Equal(2, await WithDbAsync(db => db.MenuPermissions.CountAsync()));
+        Assert.Equal(
+            ["apps-admin-user-settings-roles", "apps-admin-user-settings-users"],
+            menus.Where(m => m.ParentId is not null).OrderBy(m => m.SortOrder).Select(m => m.Route!));
     }
 
     // เมนูสมมติสำหรับ test
