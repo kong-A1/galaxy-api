@@ -53,7 +53,8 @@ public class UserService(
         var total = await query.CountAsync(ct);
 
         var users = await query
-            .OrderBy(x => x.Name)
+            // ผู้ใช้ที่สร้างล่าสุดขึ้นก่อน (id กันลำดับสลับเมื่อเวลาเท่ากัน)
+            .OrderByDescending(x => x.CreatedAt)
             .ThenBy(x => x.Id)
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
