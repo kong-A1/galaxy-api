@@ -6,6 +6,7 @@
   <data name="USER"><value>ผู้ใช้</value></data>
   <data name="PERMISSION"><value>สิทธิ์</value></data>
   <data name="MASTER_MENU"><value>เมนู</value></data>
+  <data name="PASSWORD"><value>รหัสผ่าน</value></data>
 
   <!-- สำเร็จ -->
   <data name="OK"><value>สำเร็จ</value></data>
@@ -56,6 +57,10 @@
   <data name="FIELD_NAME"><value>ชื่อ</value></data>
   <data name="FIELD_EMAIL"><value>อีเมล</value></data>
   <data name="FIELD_REFRESH_TOKEN"><value>refresh token</value></data>
+  <data name="FIELD_CURRENT_PASSWORD"><value>รหัสผ่านปัจจุบัน</value></data>
+  <data name="FIELD_NEW_PASSWORD"><value>รหัสผ่านใหม่</value></data>
+  <data name="CURRENT_PASSWORD_INCORRECT"><value>รหัสผ่านปัจจุบันไม่ถูกต้อง</value></data>
+  <data name="PASSWORD_SAME_AS_CURRENT"><value>รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านปัจจุบัน</value></data>
   <data name="FIELD_PASSWORD"><value>รหัสผ่าน</value></data>
   <data name="FIELD_ROLE_IDS"><value>บทบาท</value></data>
   <data name="FIELD_MODULE"><value>กลุ่มสิทธิ์</value></data>

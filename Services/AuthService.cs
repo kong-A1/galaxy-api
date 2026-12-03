@@ -5,6 +5,7 @@ using galaxy_api.Dtos.Responses;
 using galaxy_api.Entities;
 using galaxy_api.Interfaces;
 using galaxy_api.Options;
+using galaxy_api.Resources;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -15,6 +16,7 @@ public class AuthService(
     AppDbContext db,
     IPasswordHasher<User> passwordHasher,
     ITokenService tokens,
+    ICurrentUser currentUser,
     IOptions<JwtOptions> options,
     TimeProvider time) : IAuthService
 {
@@ -46,14 +48,7 @@ public class AuthService(
         var verified = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
         if (verified == PasswordVerificationResult.Failed)
         {
-            user.FailedLoginCount++;
-
-            if (user.FailedLoginCount >= _jwt.MaxFailedLogins)
-            {
-                user.LockedUntil = now.AddMinutes(_jwt.LockMinutes);
-                user.FailedLoginCount = 0;
-            }
-
+            RegisterFailedAttempt(user, now);
             await db.SaveChangesAsync(ct);
             return ErrorStatus.InvalidCredentials;
         }
@@ -63,6 +58,58 @@ public class AuthService(
         user.LastLoginAt = now;
 
         return await IssueTokensAsync(user, Guid.NewGuid(), client, ct);
+    }
+
+    // เปลี่ยนรหัสผ่านของผู้ใช้ที่ login อยู่ (ดูจาก sub ใน token) แล้วยกเลิก refresh token เดิมทุกใบ และออกชุดใหม่ให้เครื่องนี้
+    public async Task<ServiceResult<AuthResponse>> ChangePasswordAsync(ChangePasswordRequest request, ClientInfo client, CancellationToken ct)
+    {
+        if (currentUser.UserId is not Guid userId) return ErrorStatus.Unauthorized;
+
+        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == userId, ct);
+        if (user is null || !user.IsActive) return ErrorStatus.Unauthorized;
+
+        var now = time.GetUtcNow();
+        if (user.LockedUntil > now) return ErrorStatus.AccountLocked;
+
+        // เดารหัสผ่านปัจจุบันก็นับเป็นครั้งที่ผิดและล็อกเหมือนตอน login
+        if (passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.CurrentPassword) == PasswordVerificationResult.Failed)
+        {
+            RegisterFailedAttempt(user, now);
+            await db.SaveChangesAsync(ct);
+            return ServiceFailure.InvalidField(nameof(ChangePasswordRequest.CurrentPassword), MessageKeys.CurrentPasswordIncorrect);
+        }
+
+        if (request.NewPassword == request.CurrentPassword)
+        {
+            return ServiceFailure.InvalidField(nameof(ChangePasswordRequest.NewPassword), MessageKeys.PasswordSameAsCurrent);
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        user.PasswordHash = passwordHasher.HashPassword(user, request.NewPassword);
+        user.PasswordChangedAt = now;
+        user.MustChangePassword = false;
+        user.FailedLoginCount = 0;
+
+        await db.RefreshTokens
+            .Where(x => x.UserId == userId && x.RevokedAt == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevokedAt, now), ct);
+
+        var tokens = await IssueTokensAsync(user, Guid.NewGuid(), client, ct);
+        await tx.CommitAsync(ct);
+
+        return tokens;
+    }
+
+    private void RegisterFailedAttempt(User user, DateTimeOffset now)
+    {
+        user.FailedLoginCount++;
+
+        if (user.FailedLoginCount >= _jwt.MaxFailedLogins)
+        {
+            user.LockedUntil = now.AddMinutes(_jwt.LockMinutes);
+            user.FailedLoginCount = 0;
+        }
     }
 
     // แลก refresh token เก่าเป็นชุดใหม่ (ใช้ได้ครั้งเดียว) ถ้ามีการใช้ token ที่ใช้ไปแล้วซ้ำ ถือว่าอาจถูกขโมย จึงยกเลิกทั้ง family
