@@ -29,6 +29,16 @@ public record CreateUserRequest
     [EmailAddress(ErrorMessage = MessageKeys.FieldInvalidValue)]
     public string Email { get; init; } = "";
 
+    // ตัวเลข 9-15 หลัก ขึ้นต้นด้วย + ได้ ไม่มีขีดหรือเว้นวรรค
+    [Display(Name = MessageKeys.FieldPhone)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    [RegularExpression(@"^\+?[0-9]{9,15}$", ErrorMessage = MessageKeys.FieldInvalidValue)]
+    public string Phone { get; init; } = "";
+
+    [Display(Name = MessageKeys.FieldDepartmentId)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    public Guid? DepartmentId { get; init; }
+
     // รหัสผ่านแรก ผู้ใช้ต้องเปลี่ยนเมื่อล็อกอินครั้งแรก
     [Display(Name = MessageKeys.FieldPassword)]
     [Required(ErrorMessage = MessageKeys.FieldRequired)]
@@ -55,6 +65,16 @@ public record UpdateUserRequest
     [StringLength(255, ErrorMessage = MessageKeys.FieldMaxLength)]
     [EmailAddress(ErrorMessage = MessageKeys.FieldInvalidValue)]
     public string Email { get; init; } = "";
+
+    // ตัวเลข 9-15 หลัก ขึ้นต้นด้วย + ได้ ไม่มีขีดหรือเว้นวรรค
+    [Display(Name = MessageKeys.FieldPhone)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    [RegularExpression(@"^\+?[0-9]{9,15}$", ErrorMessage = MessageKeys.FieldInvalidValue)]
+    public string Phone { get; init; } = "";
+
+    [Display(Name = MessageKeys.FieldDepartmentId)]
+    [Required(ErrorMessage = MessageKeys.FieldRequired)]
+    public Guid? DepartmentId { get; init; }
 
     // bool? + Required: ถ้าไม่ส่งจะได้ 400 แทนที่บัญชีจะถูกปิดเอง
     [Display(Name = MessageKeys.FieldIsActive)]

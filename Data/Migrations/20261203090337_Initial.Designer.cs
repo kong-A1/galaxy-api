@@ -12,8 +12,8 @@ using galaxy_api.Data;
 namespace galaxy_api.Data.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261202045925_MenuNameEnOptionalAndUniqueRoute")]
-    partial class MenuNameEnOptionalAndUniqueRoute
+    [Migration("20261203090337_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -116,6 +116,99 @@ namespace galaxy_api.Data.Migrations
                             t.HasComment("ประวัติการกระทำในระบบ");
 
                             t.HasCheckConstraint("ck_audit_logs_actor_type", "actor_type IN ('user','system','platform')");
+                        });
+                });
+
+            modelBuilder.Entity("galaxy_api.Entities.MasterDepartment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id")
+                        .HasDefaultValueSql("gen_random_uuid()")
+                        .HasComment("รหัสของแถว (UUID)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("code")
+                        .HasComment("รหัสแผนก ไม่ซ้ำ (นับเฉพาะแถวที่ยังไม่ถูกลบ)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                        .HasComment("เวลาที่สร้างแถว (เก็บเป็น UTC)");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by")
+                        .HasComment("ผู้ใช้ที่สร้างแถวนี้ (ว่างได้สำหรับข้อมูลที่ระบบสร้าง)");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at")
+                        .HasComment("เวลาที่ลบแบบ soft delete ว่าง = ยังใช้งานอยู่");
+
+                    b.Property<Guid?>("DeletedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("deleted_by")
+                        .HasComment("ผู้ใช้ที่ลบแถวนี้ (soft delete)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active")
+                        .HasComment("เปิด/ปิดแผนกชั่วคราว");
+
+                    b.Property<string>("NameEn")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_en")
+                        .HasComment("ชื่อแผนกภาษาอังกฤษ (ว่างได้)");
+
+                    b.Property<string>("NameTh")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name_th")
+                        .HasComment("ชื่อแผนกภาษาไทย");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                        .HasComment("เวลาที่แก้ไขล่าสุด (UTC)");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by")
+                        .HasComment("ผู้ใช้ที่แก้ไขแถวนี้ล่าสุด");
+
+                    b.HasKey("Id")
+                        .HasName("pk_master_departments");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("ix_master_departments_code")
+                        .HasFilter("deleted_at IS NULL");
+
+                    b.HasIndex("CreatedBy")
+                        .HasDatabaseName("ix_master_departments_created_by");
+
+                    b.HasIndex("DeletedBy")
+                        .HasDatabaseName("ix_master_departments_deleted_by");
+
+                    b.HasIndex("UpdatedBy")
+                        .HasDatabaseName("ix_master_departments_updated_by");
+
+                    b.ToTable("master_departments", null, t =>
+                        {
+                            t.HasComment("แผนกของพนักงาน");
                         });
                 });
 
@@ -539,6 +632,12 @@ namespace galaxy_api.Data.Migrations
                         .HasColumnName("deleted_by")
                         .HasComment("ผู้ใช้ที่ลบแถวนี้ (soft delete)");
 
+                    b.Property<string>("Icon")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("icon")
+                        .HasComment("ชื่อ icon ของบทบาท เช่น IconShieldCog (ว่างได้)");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -639,6 +738,11 @@ namespace galaxy_api.Data.Migrations
                         .HasColumnName("deleted_by")
                         .HasComment("ผู้ใช้ที่ลบแถวนี้ (soft delete)");
 
+                    b.Property<Guid?>("DepartmentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("department_id")
+                        .HasComment("แผนกที่ผู้ใช้สังกัด (FK master_departments.id)");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(255)
@@ -695,6 +799,12 @@ namespace galaxy_api.Data.Migrations
                         .HasColumnName("password_hash")
                         .HasComment("รหัสผ่านที่ผ่านการ hash แล้ว (เช่น Argon2id/bcrypt) ห้ามเก็บรหัสผ่านจริง");
 
+                    b.Property<string>("Phone")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("phone")
+                        .HasComment("เบอร์โทรศัพท์ ตัวเลข 9-15 หลัก ขึ้นต้นด้วย + ได้ (ว่างได้)");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp with time zone")
@@ -715,6 +825,9 @@ namespace galaxy_api.Data.Migrations
 
                     b.HasIndex("DeletedBy")
                         .HasDatabaseName("ix_users_deleted_by");
+
+                    b.HasIndex("DepartmentId")
+                        .HasDatabaseName("ix_users_department_id");
 
                     b.HasIndex("UpdatedBy")
                         .HasDatabaseName("ix_users_updated_by");
@@ -775,6 +888,27 @@ namespace galaxy_api.Data.Migrations
                         .HasForeignKey("ActorUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_audit_logs_users_actor_user_id");
+                });
+
+            modelBuilder.Entity("galaxy_api.Entities.MasterDepartment", b =>
+                {
+                    b.HasOne("galaxy_api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_master_departments_users_created_by");
+
+                    b.HasOne("galaxy_api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("DeletedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_master_departments_users_deleted_by");
+
+                    b.HasOne("galaxy_api.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_master_departments_users_updated_by");
                 });
 
             modelBuilder.Entity("galaxy_api.Entities.MasterMenu", b =>
@@ -892,6 +1026,12 @@ namespace galaxy_api.Data.Migrations
                         .HasForeignKey("DeletedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_users_users_deleted_by");
+
+                    b.HasOne("galaxy_api.Entities.MasterDepartment", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_users_master_departments_department_id");
 
                     b.HasOne("galaxy_api.Entities.User", null)
                         .WithMany()

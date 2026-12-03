@@ -2,6 +2,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using galaxy_api.Data;
 using galaxy_api.Entities;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace galaxy_api.Tests.Infrastructure;
@@ -42,6 +43,20 @@ public abstract class ApiTestBase(ApiFactory factory) : IAsyncLifetime
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         return await action(db);
     }
+
+    // id ของแผนกสำหรับ test (สร้างครั้งแรกที่เรียก) เพราะสร้างและแก้ผู้ใช้ต้องระบุแผนก
+    protected Task<Guid> DepartmentIdAsync() =>
+        WithDbAsync(async db =>
+        {
+            var department = await db.MasterDepartments.SingleOrDefaultAsync(d => d.Code == "test_dept");
+            if (department is null)
+            {
+                department = new MasterDepartment { Code = "test_dept", NameTh = "แผนกทดสอบ" };
+                db.MasterDepartments.Add(department);
+                await db.SaveChangesAsync();
+            }
+            return department.Id;
+        });
 
     protected Task<Role> AddRoleAsync(
         string code,

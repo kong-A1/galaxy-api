@@ -18,6 +18,7 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
 
         builder.Property(x => x.NameTh).HasMaxLength(50);
         builder.Property(x => x.NameEn).HasMaxLength(50);
+        builder.Property(x => x.Icon).HasMaxLength(50);
 
         // HasSentinel(true): ให้ EF ส่ง false ไปจริงตอนเพิ่มแถว
         // ถ้าไม่ตั้ง EF จะถือ false เป็น "ไม่ได้ใส่ค่า" แล้วฐานใช้ค่าเริ่มต้น true แทน
@@ -33,6 +34,8 @@ public class RoleConfiguration : IEntityTypeConfiguration<Role>
             .HasComment("ชื่อบทบาทที่แสดงบนหน้าจอ");
         builder.Property(x => x.NameEn)
             .HasComment("ชื่อบทบาทในภาษาอังกฤษ");
+        builder.Property(x => x.Icon)
+            .HasComment("ชื่อ icon ของบทบาท เช่น IconShieldCog (ว่างได้)");
         builder.Property(x => x.IsActive)
             .HasComment("เปิด/ปิดบทบาทชั่วคราว FALSE = ผู้ใช้ที่มีบทบาทนี้ไม่ได้รับสิทธิ์จากบทบาทนี้");
         builder.Property(x => x.IsSuperAdmin)

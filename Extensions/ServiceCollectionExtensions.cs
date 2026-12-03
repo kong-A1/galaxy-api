@@ -31,6 +31,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IMasterMenusService, MasterMenusService>();
+        services.AddScoped<IMasterDepartmentsService, MasterDepartmentsService>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddSingleton(TimeProvider.System);

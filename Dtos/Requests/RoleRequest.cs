@@ -61,6 +61,10 @@ public record CreateRoleItem
     [Display(Name = MessageKeys.FieldNameEn)]
     [StringLength(50, ErrorMessage = MessageKeys.FieldMaxLength)]
     public string? NameEn { get; init; }
+
+    [Display(Name = MessageKeys.FieldIcon)]
+    [StringLength(50, ErrorMessage = MessageKeys.FieldMaxLength)]
+    public string? Icon { get; init; }
 }
 
 public record UpdateRoleRequest
@@ -73,6 +77,10 @@ public record UpdateRoleRequest
     [Display(Name = MessageKeys.FieldNameEn)]
     [StringLength(50, ErrorMessage = MessageKeys.FieldMaxLength)]
     public string? NameEn { get; init; }
+
+    [Display(Name = MessageKeys.FieldIcon)]
+    [StringLength(50, ErrorMessage = MessageKeys.FieldMaxLength)]
+    public string? Icon { get; init; }
 
     [Display(Name = MessageKeys.FieldIsActive)]
     [Required(ErrorMessage = MessageKeys.FieldRequired)]

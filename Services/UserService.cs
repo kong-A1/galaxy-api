@@ -48,7 +48,8 @@ public class UserService(
             .ToListAsync(ct);
 
         var roles = await LoadRolesAsync(users.Select(x => x.Id), ct);
-        var items = users.Select(x => ToResponse(x, roles)).ToList();
+        var departments = await LoadDepartmentsAsync(users, ct);
+        var items = users.Select(x => ToResponse(x, roles, departments)).ToList();
 
         return new PagedResult<UserResponse>(items, new PageMeta(request.Page, request.PageSize, total));
     }
@@ -69,7 +70,7 @@ public class UserService(
         var user = await VisibleUsers().AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
         if (user is null) return ErrorStatus.NotFound;
 
-        return ToResponse(user, await LoadRolesAsync([user.Id], ct));
+        return await ToResponseAsync(user, ct);
     }
 
     public async Task<ServiceResult<UserResponse>> CreateUserAsync(CreateUserRequest request, CancellationToken ct)
@@ -83,6 +84,11 @@ public class UserService(
             return MissingRoles(missingRoles);
         }
 
+        if (!await db.MasterDepartments.AnyAsync(x => x.Id == request.DepartmentId, ct))
+        {
+            return MissingDepartment(request.DepartmentId!.Value);
+        }
+
         if (await EmailTakenAsync(email, exceptUserId: null, ct))
         {
             return EmailExists(email);
@@ -92,6 +98,8 @@ public class UserService(
         {
             Name = request.Name.Trim(),
             Email = email,
+            Phone = request.Phone,
+            DepartmentId = request.DepartmentId,
             PasswordHash = "",
             MustChangePassword = true      // ต้องเปลี่ยนรหัสผ่านเมื่อล็อกอินครั้งแรก
         };
@@ -110,7 +118,7 @@ public class UserService(
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
 
-        return ToResponse(user, await LoadRolesAsync([user.Id], ct));
+        return await ToResponseAsync(user, ct);
     }
 
     public async Task<ServiceResult<UserResponse>> UpdateUserAsync(Guid id, UpdateUserRequest request, CancellationToken ct)
@@ -131,6 +139,11 @@ public class UserService(
             return MissingRoles(missingRoles);
         }
 
+        if (!await db.MasterDepartments.AnyAsync(x => x.Id == request.DepartmentId, ct))
+        {
+            return MissingDepartment(request.DepartmentId!.Value);
+        }
+
         if (await EmailTakenAsync(email, exceptUserId: id, ct))
         {
             return EmailExists(email);
@@ -145,6 +158,8 @@ public class UserService(
 
         user.Name = request.Name.Trim();
         user.Email = email;
+        user.Phone = request.Phone;
+        user.DepartmentId = request.DepartmentId;
         user.IsActive = isActive;
 
         // แทนที่ role ทั้งชุด (ไม่แตะแถวของ role ที่ถูกลบไปแล้ว)
@@ -161,7 +176,7 @@ public class UserService(
             return EmailExists(email);
         }
 
-        return ToResponse(user, await LoadRolesAsync([id], ct));
+        return await ToResponseAsync(user, ct);
     }
 
     public async Task<ServiceResult<UserResponse>> DeleteUserAsync(Guid id, CancellationToken ct)
@@ -178,7 +193,7 @@ public class UserService(
         }
 
         // เก็บข้อมูลก่อนลบไว้ส่งกลับ
-        var deleted = ToResponse(user, await LoadRolesAsync([id], ct));
+        var deleted = await ToResponseAsync(user, ct);
 
         // AuditInterceptor เปลี่ยนเป็น soft delete (แถวใน user_roles ยังเก็บไว้)
         db.Users.Remove(user);
@@ -190,6 +205,10 @@ public class UserService(
     private static ServiceResult<UserResponse> MissingRoles(List<Guid> roleIds) =>
         ServiceFailure.MissingReferences(
             nameof(CreateUserRequest.RoleIds), MessageKeys.Role, roleIds);
+
+    private static ServiceResult<UserResponse> MissingDepartment(Guid departmentId) =>
+        ServiceFailure.MissingReferences(
+            nameof(CreateUserRequest.DepartmentId), MessageKeys.Department, [departmentId]);
 
     private static ServiceResult<UserResponse> EmailExists(string email) =>
         ErrorStatus.AlreadyExists.WithValues([email]);
@@ -257,14 +276,30 @@ public class UserService(
                 select new
                 {
                     ur.UserId,
-                    Role = new UserRoleResponse(r.Id, r.Code, r.NameTh, r.NameEn, r.IsActive, r.IsSuperAdmin)
+                    Role = new UserRoleResponse(r.Id, r.Code, r.NameTh, r.NameEn, r.Icon, r.IsActive, r.IsSuperAdmin)
                 })
             .ToListAsync(ct);
 
         return rows.GroupBy(x => x.UserId).ToDictionary(g => g.Key, g => g.Select(x => x.Role).ToList());
     }
 
-    private static UserResponse ToResponse(User x, Dictionary<Guid, List<UserRoleResponse>> roles) =>
-        new(x.Id, x.Name, x.Email, x.IsActive, x.MustChangePassword, x.LastLoginAt,
+    private async Task<UserResponse> ToResponseAsync(User user, CancellationToken ct) =>
+        ToResponse(user, await LoadRolesAsync([user.Id], ct), await LoadDepartmentsAsync([user], ct));
+
+    // แผนกของผู้ใช้ในรายการ (ผู้ใช้ที่ไม่มีแผนกจะไม่อยู่ในผลลัพธ์)
+    private async Task<Dictionary<Guid, MasterDepartmentResponse>> LoadDepartmentsAsync(
+        IReadOnlyCollection<User> users, CancellationToken ct)
+    {
+        var ids = users.Where(u => u.DepartmentId is not null).Select(u => u.DepartmentId!.Value).Distinct().ToList();
+
+        return await db.MasterDepartments.AsNoTracking()
+            .Where(d => ids.Contains(d.Id))
+            .ToDictionaryAsync(d => d.Id, MasterDepartmentResponse.From, ct);
+    }
+
+    private static UserResponse ToResponse(
+        User x, Dictionary<Guid, List<UserRoleResponse>> roles, Dictionary<Guid, MasterDepartmentResponse> departments) =>
+        new(x.Id, x.Name, x.Email, x.Phone, x.IsActive, x.MustChangePassword, x.LastLoginAt,
+            x.DepartmentId is Guid departmentId ? departments.GetValueOrDefault(departmentId) : null,
             roles.GetValueOrDefault(x.Id) ?? []);
 }
