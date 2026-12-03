@@ -53,6 +53,11 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
+
+        // ไม่ให้ Seed:Admin* ใน user secrets หรือ environment variable ของเครื่องมีผลกับ test
+        builder.UseSetting("Seed:AdminEmail", "");
+        builder.UseSetting("Seed:AdminPassword", "");
+        builder.UseSetting("Seed:AdminName", "");
     }
 
     // access token สำหรับ test เซ็นด้วย key เดียวกับแอป (ไม่มี claim "sub" จึงไม่เติม created_by ซึ่งมี FK ไป users)

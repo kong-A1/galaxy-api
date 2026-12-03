@@ -1,6 +1,6 @@
 # galaxy-api progress
 
-Last updated: 2026-11-29
+Last updated: 2026-12-03
 
 Branch and pull request status below is as of this date. Check git and GitHub again.
 
@@ -9,7 +9,8 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - PRs #1–#19 are merged.
 - Branch `feat/change-password` adds `PUT /api/me/password`; a pull request into `main` is to be opened from it; check its state on GitHub. Before it: login, authorization, the `/api` prefix, the Development login pages and `GET /api/me/menus` (PRs #22 to #27) are merged.
 - An earlier attempt with `Result<T>` was dropped at the user's request because it was hard to follow. It is kept only on the local machine (branch `backup/error-handling-refactor` and a git stash) and is not used.
-- **Next task:** a way to reset a forgotten password (needs sending email), a seeded first login user, `GET /api/me`, then CMS integration.
+- **Next task:** a way to reset a forgotten password (needs sending email), `GET /api/me`, then CMS integration.
+- Branch `feat/seed-menus-admin` extends the seed command with default menus and the first super admin; a pull request into `main` is to be opened from it; check its state on GitHub.
 
 ## Decisions (current)
 
@@ -67,8 +68,10 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - **Seed data** (decided 2026-11-29, built): `dotnet run -- seed` (or `dotnet galaxy-api.dll seed` after deploy) runs after `dotnet ef database update` and adds only missing rows; ids come from the database. The user chose this over `HasData` because they wanted generated ids.
   - System user: email `system@galaxy.local`, name `System`, `is_active = false`, `password_hash = "!"` (never a valid hash). It has **no fixed UUID**; code that needs it must look it up by email. (An earlier note said it would have a fixed UUID; that is replaced.)
   - Role `superadmin`: `is_super_admin` and `is_system` true, created by the system user. If a role with that code already exists it is left as is.
-  - Permissions: `role:read/create/update/delete`, `user:read/create/update/delete`, `permission:read/update` (10). Add new ones in `SeedData.Permissions` whenever an API is added.
-  - No login user is seeded yet; create one with `POST /api/users` (it must change the password on first login with `PUT /api/me/password`, but nothing forces it yet).
+  - Permissions: `role:read/create/update/delete`, `user:read/create/update/delete`, `permission:read/update`, `menu:read/create/update/delete` (14). Add new ones in `SeedData.Permissions` whenever an API is added.
+  - Menus (`SeedData.Menus`): `user_settings` with children `roles`, `permissions`, `users`, `menus`, each child linked to its `*:read` permission; the parent has none. Routes are empty until the CMS pages are known. Menus are found by `code`, including soft-deleted ones, so a deleted menu is not created again and an existing menu is never changed. A new menu whose route is already used, or whose parent is not a top-level menu, is skipped with a warning.
+  - A database that already has hand-made menus under other codes would get a second set, because menus are matched by code. `galaxy_dev` was dropped, recreated and seeded on 2026-12-03 (the old `US001`, `USR001`, `SUP002` menus and the earlier users are gone); it has no login user until `Seed:AdminEmail` and `Seed:AdminPassword` are set and the seed is run again.
+  - First super admin: created from `Seed:AdminEmail` (valid email, at most 255 characters), `Seed:AdminPassword` (8–128 characters) and optional `Seed:AdminName` (default `Administrator`), read from user secrets or environment variables (`Seed__AdminEmail` and so on). Skipped when email or password is missing, when an active super admin already exists, or when the email is used by any user, deleted ones included. An invalid email or password length stops the command with an error. The user must change the password (`mustChangePassword`), but nothing forces it yet.
 - `users` are soft deleted, and anonymized when personal data must be removed.
 
 ## Done
@@ -109,6 +112,7 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 - Before the squash, the comment migration SQL was checked: only `COMMENT ON` statements plus migration history, covering every column. The comments were not viewed in a database client afterwards.
 - Not tested: deleting a user that has related data against a real database, and `*_by` values with a real user.
 - **Automated tests** (`dotnet test tests/galaxy-api.Tests`, 56 tests including 4 for the seed command, all passing on 2026-11-29, also when run twice in a row): every `ErrorCodes`/`MessageKeys` name has a Thai and English translation and no translation is unused; Role API over HTTP against `galaxy_test`: list, paging, search and filter (including `_` and `%` literal), invalid query, create (trim, blank `nameEn`, ignored `isSuperAdmin`/`isSystem`, duplicate, reuse of a soft-deleted code, validation, English messages), batch (all created, all or nothing, validation), get by id, update (including `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, renaming a super admin role), delete (soft delete checked in the database, `SYSTEM_PROTECTED`, `SUPER_ADMIN_PROTECTED`, `IN_USE`, user already soft deleted), unknown URL, `405`, `415`. `galaxy_dev` was not changed by the tests. The safety check refusing a database not ending in `_test` was confirmed.
+- `feat/seed-menus-admin` (2026-12-03): `dotnet test` 162 tests pass on `galaxy_test` (also with dummy `Seed__Admin*` environment variables set), including 9 new seed tests (default menus, parent and permission links, edited menu kept and deleted menu not restored, taken route skipped, first admin can log in, skipped without configuration or with an existing admin, short password and invalid email rejected). The `seed` command was also run twice against `galaxy_test` in review and the password did not appear in the output. `ApiFactory` blanks `Seed:Admin*` so values on the machine do not affect tests. Not tested: an email over 255 characters, skipping a menu whose parent is not top-level, skipping the admin because the email is taken or the `superadmin` role is unusable, values in real user secrets against the test override, and anything on `galaxy_dev` (seed not run there).
 - Seed on `galaxy_dev` (2026-11-29): the first run created the system user and the 4 permissions and kept the existing `superadmin` role; the second run created nothing. The existing `superadmin` role was created by hand earlier, so its `created_by` is empty.
 - `feat/users-api` (2026-11-29): `dotnet test` 82 tests pass, including 26 User API tests (create, hashing verified with the hasher, email case and reuse after delete, system user email, unknown and deleted roles, validation, list hiding the system user with search, filter and paging, deleted roles hidden, update with role replacement, own email, another user's email, system user `404`, missing `isActive`, the three `LAST_SUPER_ADMIN` cases and the allowed case, soft delete, and a deleted user no longer blocking role delete). On `galaxy_dev` only read-only calls were made.
 - `feat/permissions-api` (2026-11-29): `dotnet test` 97 tests pass (tests updated to camelCase `errors` keys; they caught that the batch `Validate()` still used `Roles`, now fixed), including 15 for permissions (list order, search, module filter, get, update, 404, validation, `405` for create/delete, replacing role permissions, unknown permission leaves data unchanged, system role, unknown role). Seed on `galaxy_dev` added the 6 new permissions; other calls were read-only.
@@ -157,4 +161,5 @@ Branch and pull request status below is as of this date. Check git and GitHub ag
 3. `dotnet user-secrets set "ConnectionStrings:Default" "<connection string>"`
    and the JWT signing key (at least 32 characters, different per machine): `dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)"`
 4. `dotnet ef database update`
-5. `dotnet run --launch-profile http -- seed`
+5. Optional, to create the first super admin: `dotnet user-secrets set "Seed:AdminEmail" "<email>"` and `dotnet user-secrets set "Seed:AdminPassword" "<8-128 characters>"` (and `Seed:AdminName`). Remove them afterwards with `dotnet user-secrets remove`.
+6. `dotnet run --launch-profile http -- seed`
