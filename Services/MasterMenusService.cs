@@ -19,6 +19,42 @@ public class MasterMenusService(AppDbContext db) : IMasterMenusService
             .OrderBy(x => x.SortOrder).ThenBy(x => x.Code)
             .ToListAsync(ct);
 
+        return ToTree(menus);
+    }
+
+    // เมนูที่ผู้ใช้เห็น: เมนูที่ใช้งานอยู่และผู้ใช้มีสิทธิ์อย่างน้อย 1 อย่างที่ผูกไว้ (ผู้ดูแลสูงสุดเห็นทุกเมนู)
+    // เมนูที่ไม่ผูกสิทธิ์เลยเห็นได้เฉพาะผู้ดูแลสูงสุด เมนูแม่จะแสดงเมื่อมีเมนูย่อยที่เห็น
+    public async Task<List<MasterMenusResponse>> GetMyMenusAsync(
+        IReadOnlySet<string> permissions, bool isSuperAdmin, CancellationToken ct)
+    {
+        var active = await db.MasterMenus.AsNoTracking()
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.SortOrder).ThenBy(x => x.Code)
+            .ToListAsync(ct);
+
+        // สิทธิ์ที่ใช้งานอยู่ของแต่ละเมนู
+        var codesOf = (await (
+                from mp in db.MenuPermissions
+                join p in db.Permissions on mp.PermissionId equals p.Id
+                where p.IsActive
+                select new { mp.MenuId, p.Code })
+            .ToListAsync(ct))
+            .ToLookup(x => x.MenuId, x => x.Code);
+
+        var visible = active
+            .Where(m => isSuperAdmin || codesOf[m.Id].Any(permissions.Contains))
+            .ToList();
+
+        // เมนูแม่ของเมนูย่อยที่เห็น (ถ้าแม่ยังใช้งานอยู่) ต้องแสดงด้วย เพื่อให้ไปถึงเมนูย่อยได้
+        var visibleIds = visible.Select(m => m.Id).ToHashSet();
+        var parentIds = visible.Where(m => m.ParentId is not null).Select(m => m.ParentId!.Value).ToHashSet();
+
+        return ToTree(active.Where(m => visibleIds.Contains(m.Id) || parentIds.Contains(m.Id)).ToList());
+    }
+
+    // เมนูระดับบนสุดพร้อมเมนูย่อย (menus เรียงลำดับมาแล้ว)
+    private static List<MasterMenusResponse> ToTree(IReadOnlyList<MasterMenu> menus)
+    {
         var childrenOf = menus.Where(x => x.ParentId is not null).ToLookup(x => x.ParentId!.Value);
 
         return menus

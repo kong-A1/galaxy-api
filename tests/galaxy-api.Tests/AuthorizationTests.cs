@@ -123,14 +123,14 @@ public class AuthorizationTests(ApiFactory factory) : ApiTestBase(factory)
         Assert.Equal(user.Id, row.UpdatedBy);
     }
 
-    // กันลืมใส่สิทธิ์เมื่อเพิ่ม endpoint ใหม่ และกันพิมพ์ชื่อสิทธิ์ผิด
+    // กันลืมใส่สิทธิ์เมื่อเพิ่ม endpoint ใหม่ และกันพิมพ์ชื่อสิทธิ์ผิด (/auth เปิดสาธารณะ และ /me ใช้แค่ login)
     [Fact]
     public void EveryAction_HasAKnownPermission_ExceptAuth()
     {
         var known = SeedData.Permissions.Select(p => p.Code).ToHashSet();
 
         var actions = typeof(ApiController).Assembly.GetTypes()
-            .Where(t => t.IsSubclassOf(typeof(ApiController)) && !t.IsAbstract && t != typeof(AuthController))
+            .Where(t => t.IsSubclassOf(typeof(ApiController)) && !t.IsAbstract && t != typeof(AuthController) && t != typeof(MeController))
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
             .Where(m => m.GetCustomAttributes().OfType<HttpMethodAttribute>().Any())
             .ToList();
