@@ -43,14 +43,12 @@ public static class SeedData
         ("menu:delete", "ลบเมนู", "Delete menus")
     ];
 
-    // เรียงเมนูแม่ไว้ก่อนเมนูย่อย (ซ้อนได้ 2 ระดับ) route ยังว่าง รอหน้าจริงของ CMS
+    // เรียงเมนูแม่ไว้ก่อนเมนูย่อย (ซ้อนได้ 2 ระดับ) route = ชื่อ route ของหน้าใน CMS ใส่เฉพาะเมนูที่มีหน้าแล้ว
     // เมนูแม่ไม่ผูกสิทธิ์ จะแสดงเมื่อมีเมนูย่อยที่เห็น
     public static readonly SeedMenu[] Menus =
     [
         new("user_settings", null, "ตั้งค่าผู้ใช้งาน", "User Settings", null, "IconUserCog", 1, []),
-        new("roles", "user_settings", "บทบาท", "Roles", null, "IconDialpad", 1, ["role:read"]),
-        new("permissions", "user_settings", "สิทธิ์", "Permissions", null, "IconShieldCog", 2, ["permission:read"]),
-        new("users", "user_settings", "ผู้ใช้", "Users", null, "IconUserCog", 3, ["user:read"]),
-        new("menus", "user_settings", "เมนู", "Menus", null, "IconList", 4, ["menu:read"])
+        new("roles", "user_settings", "บทบาท", "Roles", "apps-admin-user-settings-roles", "IconDialpad", 1, ["role:read"]),
+        new("users", "user_settings", "ผู้ใช้", "Users", "apps-admin-user-settings-users", "IconUserCog", 2, ["user:read"])
     ];
 }
