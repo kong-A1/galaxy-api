@@ -34,7 +34,8 @@ public class MasterDepartmentsService(AppDbContext db) : IMasterDepartmentsServi
 
         var total = await query.CountAsync(ct);
         var items = await query
-            .OrderBy(x => x.Code).ThenBy(x => x.Id)
+            // ที่สร้างล่าสุดขึ้นก่อน แถวที่สร้างพร้อมกัน (เช่นจาก seed) เรียงต่อด้วย code
+            .OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Code).ThenBy(x => x.Id)
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
             .Select(x => MasterDepartmentResponse.From(x))
