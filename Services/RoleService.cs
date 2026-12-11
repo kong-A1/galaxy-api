@@ -36,15 +36,18 @@ public class RoleService(AppDbContext db) : IRoleService
         // นับเฉพาะที่ตรงเงื่อนไข ก่อนแบ่งหน้า
         var total = await query.CountAsync(ct);
 
-        var items = await query
+        var roles = await query
             // ที่สร้างล่าสุดขึ้นก่อน แถวที่สร้างพร้อมกัน (เช่นจาก seed) เรียงต่อด้วย code
             .OrderByDescending(x => x.CreatedAt)
             .ThenBy(x => x.Code)
             .ThenBy(x => x.Id)
             .Skip((request.Page - 1) * request.PageSize)
             .Take(request.PageSize)
-            .Select(x => ToResponse(x))
             .ToListAsync(ct);
+
+        // นับผู้ใช้ของทุก role ในหน้านี้ด้วย query เดียว
+        var counts = await CountUsersAsync(roles.Select(x => x.Id), ct);
+        var items = roles.Select(x => ToResponse(x, counts.GetValueOrDefault(x.Id))).ToList();
 
         return new PagedResult<RoleResponse>(items, new PageMeta(request.Page, request.PageSize, total));
     }
@@ -93,7 +96,7 @@ public class RoleService(AppDbContext db) : IRoleService
             return ErrorStatus.AlreadyExists.WithValues(duplicates);
         }
 
-        return roles.Select(ToResponse).ToList();
+        return roles.Select(x => ToResponse(x, default)).ToList();
     }
 
     public async Task<ServiceResult<RoleDetailResponse>> GetRoleByIdAsync(Guid id, CancellationToken ct)
@@ -169,7 +172,8 @@ public class RoleService(AppDbContext db) : IRoleService
         await db.SaveChangesAsync(ct);
 
         // 4. ส่งผลกลับ
-        return ToResponse(role);
+        var counts = await CountUsersAsync([id], ct);
+        return ToResponse(role, counts.GetValueOrDefault(id));
     }
 
     public async Task<ServiceResult<RoleResponse>> DeleteRoleAsync(Guid id, CancellationToken ct)
@@ -206,7 +210,7 @@ public class RoleService(AppDbContext db) : IRoleService
         db.Roles.Remove(role);
         await db.SaveChangesAsync(ct);
 
-        return ToResponse(role);
+        return ToResponse(role, default);   // ลบได้เมื่อไม่มีผู้ใช้เท่านั้น
     }
 
     // หา role เพื่อแก้หรือลบ (ติดตามการแก้ไข เพื่อให้ SaveChanges บันทึกได้)
@@ -214,8 +218,33 @@ public class RoleService(AppDbContext db) : IRoleService
         db.Roles.SingleOrDefaultAsync(x => x.Id == id, ct);
 
     // แปลง entity เป็น response (เขียนไว้ที่เดียว)
-    private static RoleResponse ToResponse(Role x) =>
-        new(x.Id, x.Code, x.NameTh, x.NameEn, x.Icon, x.IsActive, x.IsSuperAdmin, x.IsSystem);
+    private static RoleResponse ToResponse(Role x, UserCounts counts) =>
+        new(x.Id, x.Code, x.NameTh, x.NameEn, x.Icon, x.IsActive, x.IsSuperAdmin, x.IsSystem,
+            counts.Active, counts.Inactive);
+
+    private readonly record struct UserCounts(int Active, int Inactive);
+
+    // จำนวนผู้ใช้ (ไม่รวมที่ถูกลบ) ของแต่ละ role แยกใช้งาน/ปิดใช้งาน ด้วย query แบบ group เดียว
+    // role ที่ไม่มีผู้ใช้ไม่อยู่ในผลลัพธ์ (ใช้ GetValueOrDefault ได้ 0 ทั้งคู่)
+    private async Task<Dictionary<Guid, UserCounts>> CountUsersAsync(IEnumerable<Guid> roleIds, CancellationToken ct)
+    {
+        var ids = roleIds.ToList();
+
+        var rows = await (
+                from ur in db.UserRoles
+                join u in db.Users on ur.UserId equals u.Id
+                where ids.Contains(ur.RoleId)
+                group u by ur.RoleId into g
+                select new
+                {
+                    RoleId = g.Key,
+                    Active = g.Count(u => u.IsActive),
+                    Inactive = g.Count(u => !u.IsActive)
+                })
+            .ToListAsync(ct);
+
+        return rows.ToDictionary(x => x.RoleId, x => new UserCounts(x.Active, x.Inactive));
+    }
 
     // role พร้อม permission ที่ได้รับ (เรียงตาม module และ code)
     private async Task<RoleDetailResponse> ToDetailAsync(Role role, CancellationToken ct)
@@ -229,8 +258,11 @@ public class RoleService(AppDbContext db) : IRoleService
             .AsNoTracking()
             .ToListAsync(ct);
 
+        var counts = await CountUsersAsync([role.Id], ct);
+
         return new RoleDetailResponse(
             role.Id, role.Code, role.NameTh, role.NameEn, role.Icon, role.IsActive, role.IsSuperAdmin, role.IsSystem,
+            counts.GetValueOrDefault(role.Id).Active, counts.GetValueOrDefault(role.Id).Inactive,
             permissions.Select(PermissionResponse.From).ToList());
     }
 }

@@ -10,4 +10,6 @@ public record RoleDetailResponse(
     bool IsActive,
     bool IsSuperAdmin,
     bool IsSystem,
+    int ActiveUserCount,
+    int InactiveUserCount,
     List<PermissionResponse> Permissions);
