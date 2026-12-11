@@ -88,6 +88,19 @@ public class MasterDepartmentsApiTests(ApiFactory factory) : ApiTestBase(factory
         Assert.Equal(3, await WithDbAsync(db => db.MasterDepartments.CountAsync()));
     }
 
+    [Fact]
+    public async Task List_NewestFirst_AndByCodeWhenCreatedTogether()
+    {
+        await SeedAsync();   // 4 แผนกสร้างพร้อมกัน
+        await Client.PostAsJsonAsync("/api/master-departments", new { code = "zzz_new", nameTh = "ใหม่" });
+
+        var data = (await ReadJsonAsync(await Client.GetAsync("/api/master-departments"))).GetProperty("data");
+
+        Assert.Equal(
+            ["zzz_new", "customer_service", "it", "marketing", "sales"],
+            data.EnumerateArray().Select(d => d.GetProperty("code").GetString()!));
+    }
+
     private async Task SeedAsync()
     {
         using var scope = Factory.Services.CreateScope();

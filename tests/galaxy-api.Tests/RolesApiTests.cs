@@ -29,12 +29,14 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     }
 
     [Fact]
-    public async Task List_PagesInCodeOrder_AndTotalCountsAll()
+    public async Task List_PagesNewestFirst_AndTotalCountsAll()
     {
         foreach (var code in new[] { "c_role", "a_role", "b_role" })
         {
             await AddRoleAsync(code);
         }
+
+        Assert.Equal(["b_role", "a_role"], Codes(await ReadJsonAsync(await Client.GetAsync("/api/roles?pageSize=2"))));
 
         var body = await ReadJsonAsync(await Client.GetAsync("/api/roles?page=2&pageSize=2"));
 
@@ -43,15 +45,15 @@ public class RolesApiTests(ApiFactory factory) : ApiTestBase(factory)
     }
 
     [Theory]
-    [InlineData("q=admin", new[] { "admin", "superadmin" })]
-    [InlineData("q=ADMIN", new[] { "admin", "superadmin" })]
-    [InlineData("q=ผู้ดูแล", new[] { "admin", "superadmin" })]
+    [InlineData("q=admin", new[] { "superadmin", "admin" })]
+    [InlineData("q=ADMIN", new[] { "superadmin", "admin" })]
+    [InlineData("q=ผู้ดูแล", new[] { "superadmin", "admin" })]
     [InlineData("q=Staff", new[] { "staff" })]
     [InlineData("q=%20%20staff%20%20", new[] { "staff" })]
     [InlineData("q=_", new[] { "sales_team" })]
     [InlineData("q=%25", new string[0])]
     [InlineData("isActive=false", new[] { "staff" })]
-    [InlineData("q=admin&isActive=true", new[] { "admin", "superadmin" })]
+    [InlineData("q=admin&isActive=true", new[] { "superadmin", "admin" })]
     public async Task List_SearchAndFilter(string query, string[] expected)
     {
         await AddRoleAsync("admin", "ผู้ดูแลระบบ", "Admin");
