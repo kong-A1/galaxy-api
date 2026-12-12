@@ -46,10 +46,11 @@ public record CreateUserRequest
     [Required(ErrorMessage = MessageKeys.FieldRequired)]
     public Guid? DepartmentId { get; init; }
 
-    // รหัสผ่านแรก ผู้ใช้ต้องเปลี่ยนเมื่อล็อกอินครั้งแรก
+    // รหัสผ่านแรก 8-16 ตัว ใช้ได้เฉพาะ A-Z a-z 0-9 และ ! @ # &
     [Display(Name = MessageKeys.FieldPassword)]
     [Required(ErrorMessage = MessageKeys.FieldRequired)]
-    [StringLength(128, MinimumLength = 8, ErrorMessage = MessageKeys.FieldLengthRange)]
+    [StringLength(16, MinimumLength = 8, ErrorMessage = MessageKeys.FieldLengthRange)]
+    [RegularExpression(@"^[A-Za-z0-9!@#&]+$", ErrorMessage = MessageKeys.FieldInvalidValue)]
     public string Password { get; init; } = "";
 
     // role ที่ให้ผู้ใช้ถือ (ว่างได้)

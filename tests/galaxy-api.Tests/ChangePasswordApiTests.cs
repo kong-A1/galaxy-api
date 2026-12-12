@@ -78,6 +78,8 @@ public class ChangePasswordApiTests(ApiFactory factory) : ApiTestBase(factory)
     [Theory]
     [InlineData(Old, "newPassword", "รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสผ่านปัจจุบัน")]
     [InlineData("short", "newPassword", null)]
+    [InlineData("Passw0rd!Passw0rd!", "newPassword", null)]
+    [InlineData("Passw0rd$", "newPassword", "รหัสผ่านใหม่มีรูปแบบไม่ถูกต้อง")]
     [InlineData("", "newPassword", null)]
     public async Task InvalidNewPassword_Returns400(string newPassword, string field, string? message)
     {

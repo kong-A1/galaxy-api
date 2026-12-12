@@ -105,7 +105,10 @@ public class UsersApiTests(ApiFactory factory) : ApiTestBase(factory)
 
     [Theory]
     [InlineData("""{"name":"A","email":"not-an-email","password":"Passw0rd!","roleIds":[]}""", "email", "อีเมลมีรูปแบบไม่ถูกต้อง")]
-    [InlineData("""{"name":"A","email":"a@test.local","password":"short","roleIds":[]}""", "password", "รหัสผ่านต้องมี 8–128 ตัวอักษร")]
+    [InlineData("""{"name":"A","email":"a@test.local","password":"short","roleIds":[]}""", "password", "รหัสผ่านต้องมี 8–16 ตัวอักษร")]
+    [InlineData("""{"name":"A","email":"a@test.local","password":"Passw0rd!Passw0rd!","roleIds":[]}""", "password", "รหัสผ่านต้องมี 8–16 ตัวอักษร")]
+    [InlineData("""{"name":"A","email":"a@test.local","password":"Passw0rd$","roleIds":[]}""", "password", "รหัสผ่านมีรูปแบบไม่ถูกต้อง")]
+    [InlineData("""{"name":"A","email":"a@test.local","password":"Pass w0rd!","roleIds":[]}""", "password", "รหัสผ่านมีรูปแบบไม่ถูกต้อง")]
     [InlineData("""{"email":"a@test.local","password":"Passw0rd!","roleIds":[]}""", "name", "กรุณากรอกชื่อ")]
     [InlineData("""{"name":"A","email":"a@test.local","roleIds":[]}""", "password", "กรุณากรอกรหัสผ่าน")]
     public async Task Create_InvalidBody_Returns400(string json, string field, string message)

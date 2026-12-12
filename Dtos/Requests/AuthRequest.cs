@@ -18,10 +18,11 @@ public record ChangePasswordRequest
     [StringLength(128, ErrorMessage = MessageKeys.FieldMaxLength)]
     public string CurrentPassword { get; init; } = "";
 
-    // ความยาวเท่ากับรหัสผ่านตอนสร้างผู้ใช้
+    // กฎเดียวกับรหัสผ่านตอนสร้างผู้ใช้
     [Display(Name = MessageKeys.FieldNewPassword)]
     [Required(ErrorMessage = MessageKeys.FieldRequired)]
-    [StringLength(128, MinimumLength = 8, ErrorMessage = MessageKeys.FieldLengthRange)]
+    [StringLength(16, MinimumLength = 8, ErrorMessage = MessageKeys.FieldLengthRange)]
+    [RegularExpression(@"^[A-Za-z0-9!@#&]+$", ErrorMessage = MessageKeys.FieldInvalidValue)]
     public string NewPassword { get; init; } = "";
 }
 
